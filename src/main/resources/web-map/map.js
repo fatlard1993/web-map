@@ -827,8 +827,10 @@ function spotView(x, z) {
 	const spot = { y: null };
 	button('Copy x z', b => copy(x + ' ' + (spot.y ?? '~') + ' ' + z, b));
 	// A bare /tp lands in whatever dimension its runner stands in, which can be a void
-	const tp = '/tp @s ' + x + ' ' + (spot.y ?? '~') + ' ' + z;
-	button('Copy /tp', b => copy(dimensionIds[dimension] ? '/execute in ' + dimensionIds[dimension] + ' run ' + tp.slice(1) : tp, b));
+	button('Copy /tp', b => {
+		const tp = 'tp @s ' + x + ' ' + (spot.y ?? '~') + ' ' + z;
+		copy(dimensionIds[dimension] ? '/execute in ' + dimensionIds[dimension] + ' run ' + tp : '/' + tp, b);
+	});
 	button('Copy link', b => copy(location.origin + linkTo(dimension, x, z, Math.max(map.getZoom(), NATIVE)), b));
 	const other = OTHER_SIDE[dimension];
 	if (other && tileLayers[other[0]]) {
