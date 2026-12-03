@@ -139,6 +139,19 @@ final class HiddenAreas {
 		return false;
 	}
 
+	/** Whether any of a box of blocks, edges included, is hidden; only where the box meets a shape is looked at chunk by chunk. */
+	boolean overlaps(String folder, int minX, int minZ, int maxX, int maxZ) {
+		int fromX = minX >> 4, fromZ = minZ >> 4, toX = maxX >> 4, toZ = maxZ >> 4;
+		for (Shape shape : shapes) {
+			if (!shape.folder.equals(folder)) continue;
+			int[] bounds = shape.chunkBounds();
+			for (int x = Math.max(fromX, bounds[0]); x <= Math.min(toX, bounds[2]); x++) {
+				for (int z = Math.max(fromZ, bounds[1]); z <= Math.min(toZ, bounds[3]); z++) if (shape.covers(x, z)) return true;
+			}
+		}
+		return false;
+	}
+
 	boolean coversBlock(String folder, int x, int z) {
 		return covers(folder, x >> 4, z >> 4);
 	}

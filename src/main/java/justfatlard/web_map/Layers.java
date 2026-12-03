@@ -49,6 +49,7 @@ final class Layers {
 	private static final boolean PANDORICAL = FabricLoader.getInstance().isModLoaded("pandorical");
 	private static final boolean OFFLINE_SKINS = FabricLoader.getInstance().isModLoaded("offline-skins-justfatlard");
 	private static final boolean TP_ME_PLZ = FabricLoader.getInstance().isModLoaded("tp-me-plz");
+	private static final boolean AREA_REWIND = FabricLoader.getInstance().isModLoaded("area-rewind-justfatlard");
 
 	private final Output output;
 	private final WebMapConfig config;
@@ -326,6 +327,27 @@ final class Layers {
 				markers.add("places", list);
 			}
 		}
+		if (config.areas && AREA_REWIND) {
+			List<justfatlard.web_map.integration.AreaLayer.Area> areas = guarded("areas", justfatlard.web_map.integration.AreaLayer::areas);
+			if (areas != null) {
+				JsonArray list = new JsonArray();
+				for (var area : areas) {
+					String dimension = Dimensions.folder(area.dimension());
+					// Hidden areas stay secret: an area reaching into one is left off whole
+					if (!drawnFolders.contains(dimension) || hidden.get().overlaps(dimension, area.minX(), area.minZ(), area.maxX(), area.maxZ())) continue;
+					JsonObject entry = new JsonObject();
+					entry.addProperty("dimension", dimension);
+					entry.addProperty("name", area.name());
+					entry.addProperty("x0", area.minX());
+					entry.addProperty("z0", area.minZ());
+					entry.addProperty("x1", area.maxX());
+					entry.addProperty("z1", area.maxZ());
+					if (area.queued() != null) entry.addProperty("queued", area.queued());
+					list.add(entry);
+				}
+				markers.add("areas", list);
+			}
+		}
 		if (config.deaths) {
 			JsonArray list = new JsonArray();
 			for (DeathLog.Death death : deaths.all(System.currentTimeMillis())) {
@@ -461,6 +483,7 @@ final class Layers {
 			case "ships" -> BIG_BOATS;
 			case "photos" -> PHOTOGRAPHY;
 			case "places" -> TP_ME_PLZ;
+			case "areas" -> AREA_REWIND;
 			default -> true;
 		};
 	}
