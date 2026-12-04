@@ -28,6 +28,7 @@ The page can show, over the map:
 - **Signs**: a sign whose first line is `[map]` is a marker, named by its other lines
 - **Beacons**, every beacon with its name and effects, and the box its effects reach while it is lit
 - **Marked areas**, when Area Rewind is installed: each area marked with `/area mark`, dashed, and solid once a reset or restore of it waits for the next restart; an area reaching into a hidden area is left off
+- **Glued areas**, when Kragle is installed: each area glued with `/kragle`, in white, with who it is glued for; an area reaching into a hidden area is left off
 - **Deaths**, each player's last three, for 30 days, with the death message and height
 - **World border**
 - **Day and night**: the overworld darkens at night, with the time of day beside the coordinates
@@ -37,7 +38,7 @@ The page can show, over the map:
 
 Each viewer shows or hides layers in the box at the top right (tap it on a phone), and the page remembers their choice in their browser.
 
-Clicking the map says where that spot is, its biome, what it is made of and how high it is, with buttons to copy its coordinates, a `/tp` command that lands in the dimension shown, or a link to it, and the matching spot in the Nether or overworld. The address bar always holds the dimension and view, so a link sent to someone opens on the same spot. The search box finds players, homes, villages, portals, ships, signs, beacons and deaths by name in any dimension, or goes to typed coordinates; the ruler measures a distance along points clicked in turn, with how long it takes to walk and sprint. With Area Rewind installed, the button under the ruler selects an area: click two corners, and it snaps out to whole chunks and gives a `/area mark` command to copy and run in game, in the dimension shown. The page only hands over the command; marking, and queuing a reset or restore, happen in game. Clicking a portal shows its other end.
+Clicking the map says where that spot is, its biome, what it is made of and how high it is, with buttons to copy its coordinates, a `/tp` command that lands in the dimension shown, or a link to it, and the matching spot in the Nether or overworld. The address bar always holds the dimension and view, so a link sent to someone opens on the same spot. The search box finds players, homes, villages, portals, ships, signs, beacons and deaths by name in any dimension, or goes to typed coordinates; the ruler measures a distance along points clicked in turn, with how long it takes to walk and sprint. With Area Rewind installed, the button under the ruler selects an area: click two corners, and it snaps out to whole chunks and gives a `/area mark` command to copy and run in game, in the dimension shown. The page only hands over the command; marking, and queuing a reset or restore, happen in game. With Kragle installed, the white button under that one selects an area block by block and gives the `/kragle` command to glue it for the players typed in, or for whoever runs it, and the `/unkragle` command to take the glue off; it covers whole columns unless a lowest and highest height are filled in. Clicking a portal shows its other end.
 
 Labels that would overlap gather into one list at the first of them, the rest keeping their dots; clicking a name in it does what clicking that label would, and clicking elsewhere in it zooms in until they spread apart. The map zooms out as far as it takes to see everything drawn, and the button under the zoom buttons shows all of it at once.
 
@@ -48,7 +49,7 @@ Labels that would overlap gather into one list at the first of them, the rest ke
 - `dimensions`: the dimensions drawn, by id; default the overworld, the Nether and the End. Anything not listed is never written: no tiles, players, homes, ships, photos or portal ends in it. Tiles already drawn for a dimension you take off the list stay in `web-map/tiles/` until you delete its folder.
 - `players`, `homes`, `villages`, `spawn`, `portals`, `ships`, `photos`: each layer on or off, all on by default. A layer switched off is never written, so no viewer can see it.
 - `caves`: the dimensions whose caves are drawn too, by id; default the overworld.
-- `signs`, `beacons`, `deaths`, `border`, `daylight`, `areas`: these layers on or off, all on by default. With `areas` off, the area selection button is gone too.
+- `signs`, `beacons`, `deaths`, `border`, `daylight`, `areas`, `glued`: these layers on or off, all on by default. With `areas` off, the area selection button is gone too, and with `glued` off, the glue button.
 - `hideSneaking`, `hideUnderground`: leave players off the map while they sneak, or while they are more than 8 blocks under the surface (never in the Nether, whose roof would hide everyone); both on by default.
 - `playerDelaySeconds`: how late players' positions are shown, so the map cannot be used to chase anyone; 30 by default, 0 for none.
 - `hiddenAreas`: areas never drawn and with no markers, kept by the commands below.

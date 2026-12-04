@@ -11,10 +11,10 @@ const map = L.map('map', { crs, minZoom: 0, maxZoom: MOST, zoomSnap: 1, attribut
 map.setView([0, 0], NATIVE);
 
 const TITLES = { players: 'Players', homes: 'Homes', villages: 'Villages', spawn: 'Spawn',
-	portals: 'Portal links', ships: 'Ships', photos: 'Photos', signs: 'Signs', beacons: 'Beacons', places: 'Shared places', areas: 'Marked areas', deaths: 'Deaths', border: 'World border', daylight: 'Day and night', sky: 'Sky builds', caves: 'Caves', grid: 'Grid' };
+	portals: 'Portal links', ships: 'Ships', photos: 'Photos', signs: 'Signs', beacons: 'Beacons', places: 'Shared places', areas: 'Marked areas', glued: 'Glued areas', deaths: 'Deaths', border: 'World border', daylight: 'Day and night', sky: 'Sky builds', caves: 'Caves', grid: 'Grid' };
 const DIMENSION_TITLES = { minecraft_overworld: 'Overworld', minecraft_the_nether: 'Nether', minecraft_the_end: 'End' };
 const SHOWN_BY_DEFAULT = { grid: false, caves: false };
-const MARKER_LAYERS = ['homes', 'villages', 'spawn', 'portals', 'ships', 'photos', 'signs', 'beacons', 'places', 'areas', 'deaths'];
+const MARKER_LAYERS = ['homes', 'villages', 'spawn', 'portals', 'ships', 'photos', 'signs', 'beacons', 'places', 'areas', 'glued', 'deaths'];
 const touch = matchMedia('(hover: none)').matches;
 // A pinch anywhere zooms the map, never the page: Safari on iOS ignores touch-action for pinches, so
 // its own gesture events are refused as well.
@@ -264,7 +264,7 @@ const Grid = L.GridLayer.extend({
 // many more, unless the map is in as far as it goes. Its lines act as their labels would, and any
 // other line zooms in on the stack, which spreads it apart.
 const labelled = new Set();
-const RANK = ['spawn', 'player', 'village', 'place', 'area', 'sign', 'beacon', 'portal', 'ship', 'home', 'death', 'photo'];
+const RANK = ['spawn', 'player', 'village', 'place', 'area', 'glued', 'sign', 'beacon', 'portal', 'ship', 'home', 'death', 'photo'];
 const LINE = 17;
 const STACK_SHOWS = 5;
 const measure = document.createElement('canvas').getContext('2d');
@@ -570,6 +570,14 @@ async function refreshMarkers() {
 				{ color, weight: 2, opacity: 0.8, dashArray: area.queued ? null : '6 4', fillOpacity: area.queued ? 0.12 : 0.04, interactive: false }).addTo(layers.areas);
 			const text = area.name + (area.queued ? ' (' + area.queued + ' queued)' : '');
 			named(L.marker(at(area.x0, area.z0), { icon: dot('area') }), text).addTo(layers.areas);
+		}
+	}
+	if (layers.glued) {
+		// Glued whole with Kragle's /kragle: the glue's white, with who it belongs to
+		for (const area of here(markers.glued)) {
+			L.rectangle([[area.z0, area.x0], [area.z1 + 1, area.x1 + 1]],
+				{ color: '#f2f2f2', weight: 2, opacity: 0.9, fillColor: '#ffffff', fillOpacity: 0.14, interactive: false }).addTo(layers.glued);
+			named(L.marker(at(area.x0, area.z0), { icon: dot('glued'), title: 'Heights ' + area.y0 + ' to ' + area.y1 }), 'Glued for ' + area.owners).addTo(layers.glued);
 		}
 	}
 	if (layers.beacons) {
@@ -889,6 +897,9 @@ function searchables() {
 	for (const area of lastMarkers.areas || []) {
 		add('area', area.name, { dimension: area.dimension, x: Math.floor((area.x0 + area.x1) / 2), z: Math.floor((area.z0 + area.z1) / 2) });
 	}
+	for (const area of lastMarkers.glued || []) {
+		add('glued', 'Glued for ' + area.owners, { dimension: area.dimension, x: Math.floor((area.x0 + area.x1) / 2), z: Math.floor((area.z0 + area.z1) / 2) });
+	}
 	for (const death of lastMarkers.deaths || []) add('death', death.name + ' died', death);
 	return found;
 }
@@ -996,21 +1007,31 @@ map.on('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && viewer.hidden) { stopMeasuring(); stopSelecting(); } });
 
-// --- Selecting an area for Area Rewind: two corners clicked, snapped out to whole chunks ---
+// --- Selecting an area: two corners clicked, for Area Rewind or Kragle ---
 
-// The page cannot change the world; it hands over the command that marks the area, which the server
-// answers with the chunks it covers. Area Rewind names take letters, digits, _ and -.
+// The page cannot change the world; it hands over the command, to be run in game where its permission
+// is checked. Each tool says how two corners become a box, and what to offer for it.
 let selecting = null;
 
-function stopSelecting() {
-	if (!selecting) return;
-	selecting.layer.remove();
-	selecting.button.classList.remove('on');
-	map.getContainer().classList.remove('measuring');
-	map.closePopup();
-	selecting = null;
+function inDimension(command) {
+	return dimensionIds[dimension] ? '/execute in ' + dimensionIds[dimension] + ' run ' + command : '/' + command;
 }
 
+function spotButton(text, act) {
+	const button = document.createElement('button');
+	button.type = 'button';
+	button.textContent = text;
+	button.addEventListener('click', () => act(button));
+	return button;
+}
+
+function startOver() {
+	const { button, tool } = selecting;
+	stopSelecting();
+	startSelecting(button, tool);
+}
+
+// Area Rewind works in whole chunks, so the box snaps out to them. Its names take letters, digits, _ and -.
 function areaView(x0, z0, x1, z1) {
 	const view = document.createElement('div');
 	view.className = 'spot';
@@ -1028,18 +1049,9 @@ function areaView(x0, z0, x1, z1) {
 	buttons.className = 'spot-buttons';
 	const command = () => {
 		const clean = name.value.replace(/[^A-Za-z0-9_-]/g, '') || 'area';
-		const mark = 'area mark ' + clean + ' ' + x0 + ' 0 ' + z0 + ' ' + x1 + ' 0 ' + z1;
-		return dimensionIds[dimension] ? '/execute in ' + dimensionIds[dimension] + ' run ' + mark : '/' + mark;
+		return inDimension('area mark ' + clean + ' ' + x0 + ' 0 ' + z0 + ' ' + x1 + ' 0 ' + z1);
 	};
-	const copyButton = document.createElement('button');
-	copyButton.type = 'button';
-	copyButton.textContent = 'Copy /area mark';
-	copyButton.addEventListener('click', () => copy(command(), copyButton));
-	const again = document.createElement('button');
-	again.type = 'button';
-	again.textContent = 'Start over';
-	again.addEventListener('click', () => { const button = selecting.button; stopSelecting(); startSelecting(button); });
-	buttons.append(copyButton, again);
+	buttons.append(spotButton('Copy /area mark', button => copy(command(), button)), spotButton('Start over', startOver));
 	const hint = document.createElement('p');
 	hint.className = 'spot-other';
 	hint.textContent = 'Run it in game, then /area reset or /area restore to queue the change for the next restart.';
@@ -1047,28 +1059,96 @@ function areaView(x0, z0, x1, z1) {
 	return view;
 }
 
-function startSelecting(button) {
+// Kragle glues to the block, so the box is exactly the blocks clicked; whole columns unless heights are given.
+function glueView(x0, z0, x1, z1) {
+	const view = document.createElement('div');
+	view.className = 'spot';
+	const heading = document.createElement('p');
+	heading.className = 'spot-where';
+	heading.textContent = (x1 - x0 + 1) + ' by ' + (z1 - z0 + 1) + ' blocks, x ' + x0 + ' to ' + x1 + ', z ' + z0 + ' to ' + z1;
+	const owners = document.createElement('input');
+	owners.type = 'text';
+	owners.placeholder = 'Players it is for (blank: whoever runs it)';
+	owners.ariaLabel = 'Players the glue is for, separated by spaces';
+	owners.className = 'area-name';
+	const heights = document.createElement('div');
+	heights.className = 'glue-heights';
+	const height = label => {
+		const input = document.createElement('input');
+		input.type = 'number';
+		input.step = 1;
+		input.placeholder = label;
+		input.ariaLabel = label;
+		input.className = 'area-name';
+		return input;
+	};
+	const low = height('From height'), high = height('To height');
+	heights.append(low, high);
+	const box = () => {
+		const y0 = parseInt(low.value, 10), y1 = parseInt(high.value, 10);
+		return Number.isFinite(y0) && Number.isFinite(y1)
+			? x0 + ' ' + y0 + ' ' + z0 + ' ' + x1 + ' ' + y1 + ' ' + z1
+			: 'columns ' + x0 + ' ' + z0 + ' ' + x1 + ' ' + z1;
+	};
+	const named = () => owners.value.split(/[\s,]+/).map(name => name.replace(/[^A-Za-z0-9_]/g, '')).filter(Boolean).join(' ');
+	const buttons = document.createElement('div');
+	buttons.className = 'spot-buttons';
+	buttons.append(
+		spotButton('Copy /kragle', button => copy(inDimension(('kragle ' + box() + ' ' + named()).trim()), button)),
+		spotButton('Copy /unkragle', button => copy(inDimension('unkragle ' + box()), button)),
+		spotButton('Start over', startOver));
+	const hint = document.createElement('p');
+	hint.className = 'spot-other';
+	hint.textContent = 'Run it in game as an operator. Leave the heights blank to glue from the bottom of the world to the top.';
+	view.append(heading, owners, heights, buttons, hint);
+	return view;
+}
+
+const SELECT_TOOLS = {
+	areas: {
+		className: 'select-area', title: 'Select an area to reset or restore', color: '#ff5c5c', view: areaView,
+		snap: (a, b) => ({ x0: Math.floor(Math.min(a.x, b.x) / 16) * 16, z0: Math.floor(Math.min(a.z, b.z) / 16) * 16,
+			x1: Math.floor(Math.max(a.x, b.x) / 16) * 16 + 15, z1: Math.floor(Math.max(a.z, b.z) / 16) * 16 + 15 })
+	},
+	glued: {
+		className: 'select-glue', title: 'Select an area to glue with Kragle', color: '#f2f2f2', view: glueView,
+		snap: (a, b) => ({ x0: Math.min(a.x, b.x), z0: Math.min(a.z, b.z), x1: Math.max(a.x, b.x), z1: Math.max(a.z, b.z) })
+	}
+};
+
+function stopSelecting() {
+	if (!selecting) return;
+	selecting.layer.remove();
+	selecting.button.classList.remove('on');
+	map.getContainer().classList.remove('measuring');
+	map.closePopup();
+	selecting = null;
+}
+
+function startSelecting(button, tool) {
 	map.closePopup();
 	const layer = L.layerGroup().addTo(map);
-	selecting = { layer, button, first: null };
+	selecting = { layer, button, tool, first: null };
 	button.classList.add('on');
 	map.getContainer().classList.add('measuring');
 }
 
-const SelectArea = L.Control.extend({
-	options: { position: 'topleft' },
+const SelectControl = L.Control.extend({
+	options: { position: 'topleft', tool: null },
 	onAdd() {
+		const tool = this.options.tool;
 		const bar = L.DomUtil.create('div', 'leaflet-bar');
-		const button = L.DomUtil.create('a', 'select-area', bar);
+		const button = L.DomUtil.create('a', tool.className, bar);
 		button.href = '#';
-		button.title = button.ariaLabel = 'Select an area to reset or restore';
+		button.title = button.ariaLabel = tool.title;
 		button.setAttribute('role', 'button');
 		L.DomEvent.disableClickPropagation(bar);
 		L.DomEvent.on(button, 'click', e => {
 			L.DomEvent.preventDefault(e);
 			stopMeasuring();
-			if (selecting) return stopSelecting();
-			startSelecting(button);
+			const same = selecting && selecting.button === button;
+			stopSelecting();
+			if (!same) startSelecting(button, tool);
 		});
 		return bar;
 	}
@@ -1076,22 +1156,21 @@ const SelectArea = L.Control.extend({
 
 map.on('click', e => {
 	if (!selecting) return;
+	const { tool } = selecting;
 	const x = Math.floor(e.latlng.lng), z = Math.floor(e.latlng.lat);
 	if (!selecting.first || selecting.done) {
 		selecting.layer.clearLayers();
 		selecting.first = { x, z };
 		selecting.done = false;
-		L.circleMarker(at(x, z), { radius: 3, color: '#ff5c5c', weight: 2, fillOpacity: 1, interactive: false }).addTo(selecting.layer);
+		L.circleMarker(at(x, z), { radius: 3, color: tool.color, weight: 2, fillOpacity: 1, interactive: false }).addTo(selecting.layer);
 		return;
 	}
-	const first = selecting.first;
-	const x0 = Math.floor(Math.min(first.x, x) / 16) * 16, z0 = Math.floor(Math.min(first.z, z) / 16) * 16;
-	const x1 = Math.floor(Math.max(first.x, x) / 16) * 16 + 15, z1 = Math.floor(Math.max(first.z, z) / 16) * 16 + 15;
+	const { x0, z0, x1, z1 } = tool.snap(selecting.first, { x, z });
 	selecting.done = true;
 	selecting.layer.clearLayers();
-	L.rectangle([[z0, x0], [z1 + 1, x1 + 1]], { color: '#ff5c5c', weight: 2, fillOpacity: 0.1, interactive: false }).addTo(selecting.layer);
+	L.rectangle([[z0, x0], [z1 + 1, x1 + 1]], { color: tool.color, weight: 2, fillOpacity: 0.1, interactive: false }).addTo(selecting.layer);
 	L.popup({ maxWidth: 320, className: 'spot-popup', closeOnClick: false, autoClose: false })
-		.setLatLng([z0 + (z1 - z0) / 2, x0 + (x1 - x0) / 2]).setContent(areaView(x0, z0, x1, z1)).openOn(map);
+		.setLatLng([z0 + (z1 - z0) / 2, x0 + (x1 - x0) / 2]).setContent(tool.view(x0, z0, x1, z1)).openOn(map);
 });
 
 // --- The world: the overworld's time of day, shading the map, and each dimension's border ---
@@ -1179,7 +1258,7 @@ function start(meta) {
 		if (key === 'daylight') offer(key, new Daylight());
 		else if (TITLES[key]) offer(key);
 	}
-	if (layers.areas) new SelectArea().addTo(map);
+	for (const key of Object.keys(SELECT_TOOLS)) if (layers[key]) new SelectControl({ tool: SELECT_TOOLS[key] }).addTo(map);
 	const skyFolders = ((meta && meta.sky) || []).filter(folder => tileLayers[folder]);
 	if (skyFolders.length) {
 		for (const folder of skyFolders) underFor(folder);

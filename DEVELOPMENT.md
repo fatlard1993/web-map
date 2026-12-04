@@ -8,7 +8,7 @@ Install on the server alongside Fabric API (see `fabric.mod.json`); clients need
 
 ## Building
 
-The village, portal, ship, photo and area layers, players' faces and the "Show me on maps" setting compile against their mods' jars, so `village-quests`, `player-portals`, `big-boats`, `redstone-photography`, `area-rewind`, `offline-skins` and `pandorical` must be checked out and built beside this one (`mc-build <mod>`). The build says which is missing if one is.
+The village, portal, ship, photo, area and glue layers, players' faces and the "Show me on maps" setting compile against their mods' jars, so `village-quests`, `player-portals`, `big-boats`, `redstone-photography`, `area-rewind`, `kragle`, `offline-skins` and `pandorical` must be checked out and built beside this one (`mc-build <mod>`). The build says which is missing if one is.
 
 ```
 ./gradlew build

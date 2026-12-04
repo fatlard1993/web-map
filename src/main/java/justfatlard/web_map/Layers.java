@@ -50,6 +50,7 @@ final class Layers {
 	private static final boolean OFFLINE_SKINS = FabricLoader.getInstance().isModLoaded("offline-skins-justfatlard");
 	private static final boolean TP_ME_PLZ = FabricLoader.getInstance().isModLoaded("tp-me-plz");
 	private static final boolean AREA_REWIND = FabricLoader.getInstance().isModLoaded("area-rewind-justfatlard");
+	private static final boolean KRAGLE = FabricLoader.getInstance().isModLoaded("kragle");
 
 	private final Output output;
 	private final WebMapConfig config;
@@ -348,6 +349,28 @@ final class Layers {
 				markers.add("areas", list);
 			}
 		}
+		if (config.glued && KRAGLE) {
+			List<justfatlard.web_map.integration.GlueLayer.Area> glued = guarded("glued", () -> justfatlard.web_map.integration.GlueLayer.areas(server));
+			if (glued != null) {
+				JsonArray list = new JsonArray();
+				for (var area : glued) {
+					String dimension = Dimensions.folder(area.dimension());
+					// As with marked areas: one reaching into a hidden area would outline the secret
+					if (!drawnFolders.contains(dimension) || hidden.get().overlaps(dimension, area.minX(), area.minZ(), area.maxX(), area.maxZ())) continue;
+					JsonObject entry = new JsonObject();
+					entry.addProperty("dimension", dimension);
+					entry.addProperty("x0", area.minX());
+					entry.addProperty("z0", area.minZ());
+					entry.addProperty("x1", area.maxX());
+					entry.addProperty("z1", area.maxZ());
+					entry.addProperty("y0", area.minY());
+					entry.addProperty("y1", area.maxY());
+					entry.addProperty("owners", String.join(", ", area.owners()));
+					list.add(entry);
+				}
+				markers.add("glued", list);
+			}
+		}
 		if (config.deaths) {
 			JsonArray list = new JsonArray();
 			for (DeathLog.Death death : deaths.all(System.currentTimeMillis())) {
@@ -484,6 +507,7 @@ final class Layers {
 			case "photos" -> PHOTOGRAPHY;
 			case "places" -> TP_ME_PLZ;
 			case "areas" -> AREA_REWIND;
+			case "glued" -> KRAGLE;
 			default -> true;
 		};
 	}
