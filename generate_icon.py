@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Generate Web Map's mod menu icon: the vanilla filled map.
+"""Generate Web Map's mod menu icon: the world as a map in a browser window.
 
-Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow,
-the same script generated art approach as the rest of the suite. Deterministic:
-re-running produces identical bytes. Source pixels are read straight out of the
-vanilla Minecraft jar and scaled nearest neighbour, never smoothed.
+A dark browser window, and in it land drawn the way Web Map draws it: top down, one pixel a block,
+in the game's own map colours shaded by height against the block to the north. A coast, a river,
+woods and a hill, with the map's player marker on it. Not a paper map in a frame: that is Map Plus
+Plus.
+
+Pure stdlib PNG reader and writer (zlib + struct) so it runs without Pillow, the same script
+generated art approach as the rest of the suite. Deterministic: re-running produces identical
+bytes. The marker is read straight out of the vanilla Minecraft jar and scaled nearest neighbour,
+never smoothed.
 
 Usage: python3 generate_icon.py [path/to/minecraft.jar]
 """
+
 
 import glob
 import os
@@ -17,7 +23,6 @@ import zipfile
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "src/main/resources/assets/web-map-justfatlard/icon.png")
 
 CLEAR = (0, 0, 0, 0)
 _JAR = None
@@ -192,10 +197,136 @@ def scale(pixels, n):
     """Nearest neighbour only: these are pixel textures, never smooth them."""
     return [[px for px in row for _ in range(n)] for row in pixels for _ in range(n)]
 
+def shade(px, factor):
+    return (min(255, int(px[0] * factor)), min(255, int(px[1] * factor)),
+            min(255, int(px[2] * factor)), px[3])
+
+
+
+def here(path):
+    """A texture this mod ships, read from the repo rather than the jar."""
+    with open(os.path.join(HERE, path), "rb") as f:
+        return decode_png(f.read())
+
+
+def paste(canvas, sprite, left, top):
+    """Lay sprite over canvas, skipping its clear pixels and anything off the edge."""
+    for y, row in enumerate(sprite):
+        for x, px in enumerate(row):
+            if px[3] > 0 and 0 <= top + y < len(canvas) and 0 <= left + x < len(canvas[0]):
+                canvas[top + y][left + x] = px
+
+
+def tint(pixels, colour):
+    """Biome tint, the way the game applies it: multiply the grey texture by the colour."""
+    return [[(px[0] * colour[0] // 255, px[1] * colour[1] // 255, px[2] * colour[2] // 255, px[3])
+             for px in row] for row in pixels]
+
+
+def fill(colour, width, height):
+    return [[colour] * width for _ in range(height)]
+
+
+OUT = os.path.join(HERE, "src/main/resources/assets/web-map-justfatlard/icon.png")
+
+# MapColor base colours, as the game defines them.
+GRASS = (0x7F, 0xB2, 0x38)
+SAND = (0xF7, 0xE9, 0xA3)
+WATER = (0x40, 0x40, 0xFF)
+PLANT = (0x00, 0x7C, 0x00)
+STONE = (0x70, 0x70, 0x70)
+SNOW = (0xFF, 0xFF, 0xFF)
+# The map's brightness steps: lower than the block to the north, level with it, higher.
+LOW, NORMAL, HIGH = 180, 220, 255
+
+# Browser chrome.
+FRAME = (0x1E, 0x1F, 0x22, 255)
+BAR = (0x3C, 0x40, 0x43, 255)
+DOTS = ((0xFF, 0x5F, 0x57, 255), (0xFE, 0xBC, 0x2E, 255), (0x28, 0xC8, 0x40, 255))
+
+SIZE = 64          # drawn at half size, doubled at the end
+MAP_LEFT, MAP_TOP = 3, 11
+MAP_W, MAP_H = SIZE - 6, SIZE - 14
+
+
+def hash01(x, y, seed):
+    """A fixed pseudo random number in [0, 1) for a lattice point: no random module, same every run."""
+    n = (x * 374761393 + y * 668265263 + seed * 2147483647) & 0xFFFFFFFF
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65536.0
+
+
+def noise(x, y, cell, seed):
+    """Smoothed value noise over a lattice cell wide."""
+    gx, gy = x / cell, y / cell
+    x0, y0 = int(gx), int(gy)
+    fx, fy = gx - x0, gy - y0
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a, b = hash01(x0, y0, seed), hash01(x0 + 1, y0, seed)
+    c, d = hash01(x0, y0 + 1, seed), hash01(x0 + 1, y0 + 1, seed)
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
+
+
+def height(x, y):
+    """Land rising from a sea in the south west to a hill in the north east, cut by a river."""
+    h = 56 + (x - y) * 0.5 + noise(x, y, 14, 1) * 14 + noise(x, y, 5, 2) * 4
+    river = abs(y - 22 - 6 * noise(x, 0, 12, 3) - x * 0.15)
+    if river < 2.2:
+        h = min(h, 60)
+    return h
+
+
+def block(x, y):
+    """What the map shows at a block: its colour and the height that shades it."""
+    h = height(x, y)
+    if h < 62:
+        return WATER, 62
+    if h < 63.2:
+        return SAND, int(h)
+    if h > 86:
+        return (SNOW if h > 92 else STONE), int(h)
+    if noise(x, y, 7, 4) > 0.55:
+        # Trees stand above the ground they grow on, which is what gives woods their texture.
+        return PLANT, int(h) + 4 + int(hash01(x, y, 5) * 3)
+    return GRASS, int(h)
+
+
+def draw_map():
+    cells = [[block(x, y) for x in range(MAP_W)] for y in range(-1, MAP_H)]
+    out = []
+    for y in range(MAP_H):
+        row = []
+        for x in range(MAP_W):
+            colour, h = cells[y + 1][x]
+            north = cells[y][x][1]
+            if colour == WATER:
+                # Water is shaded by depth in the game; a fixed checker of its two shades stands in.
+                step = NORMAL if (x + y) % 2 else LOW
+                if height(x, y) > 59:
+                    step = HIGH if (x + y) % 2 else NORMAL
+            else:
+                step = HIGH if h > north else LOW if h < north else NORMAL
+            row.append(tuple(c * step // 255 for c in colour) + (255,))
+        out.append(row)
+    return out
+
 
 def build_icon():
-    """A filled map: the world drawn the way an in-game map draws it, which is the whole mod."""
-    return scale(vanilla("item/filled_map.png"), 8)
+    canvas = fill(FRAME, SIZE, SIZE)
+    for x, y in ((0, 0), (SIZE - 1, 0), (0, SIZE - 1), (SIZE - 1, SIZE - 1)):
+        canvas[y][x] = CLEAR
+    for i, colour in enumerate(DOTS):
+        for dy in range(2):
+            for dx in range(2):
+                canvas[4 + dy][3 + i * 4 + dx] = colour
+    for y in range(3, 7):
+        for x in range(16, SIZE - 3):
+            canvas[y][x] = BAR
+    paste(canvas, draw_map(), MAP_LEFT, MAP_TOP)
+    icon = scale(canvas, 2)
+    # The player marker, at three times its size on the map's doubled pixels.
+    paste(icon, scale(vanilla("map/decorations/player.png"), 3), 2 * MAP_LEFT + 66, 2 * MAP_TOP + 30)
+    return icon
 
 
 if __name__ == "__main__":
