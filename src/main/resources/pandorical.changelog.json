@@ -3,6 +3,9 @@
     "The world as a map in a web page, top-down and shaded the way in-game maps are, kept current as it changes."
   ],
   "versions": {
+    "0.1.6": [
+      "Areas marked with Area Rewind as a layer, and a button that selects one in whole chunks and gives the /area mark command for it."
+    ],
     "0.1.5": [
       "The copied /tp lands on the surface where the map was clicked, not at the height its runner stands."
     ],
