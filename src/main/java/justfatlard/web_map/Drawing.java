@@ -3,6 +3,9 @@ package justfatlard.web_map;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import it.unimi.dsi.fastutil.longs.LongSets;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
@@ -41,8 +44,13 @@ final class Drawing {
 	private final Map<ServerLevel, Long2IntMap> drawnColours = new HashMap<>();
 	/** The cave view last painted for each live chunk, by dimension and position; writer thread only. */
 	private final Map<String, Long2IntMap> caveHashes = new HashMap<>();
-	/** Chunks drawn from the live world since the server started, which a saved copy must not overwrite. */
-	private final Map<ServerLevel, Set<Long>> drawnLive = new ConcurrentHashMap<>();
+	/**
+	 * Chunks drawn from the live world since the server started, which a saved copy must not overwrite.
+	 * Every chunk anyone has been near stays in it, so it holds bare longs rather than a boxed object
+	 * each. Written on the server thread and read from the writer and backfill threads, so each set is
+	 * a synchronized one.
+	 */
+	private final Map<ServerLevel, LongSet> drawnLive = new ConcurrentHashMap<>();
 	private final Consumer<String> whenWritten;
 
 	/**
@@ -137,7 +145,7 @@ final class Drawing {
 
 	/** Any thread. */
 	boolean drawnLive(ServerLevel level, long pos) {
-		Set<Long> drawn = drawnLive.get(level);
+		LongSet drawn = drawnLive.get(level);
 		return drawn != null && drawn.contains(pos);
 	}
 
@@ -181,7 +189,7 @@ final class Drawing {
 		long pos = chunk.getPos().pack();
 		String dimension = Dimensions.folder(level.dimension());
 		int x = chunk.getPos().x(), z = chunk.getPos().z();
-		drawnLive.computeIfAbsent(level, l -> ConcurrentHashMap.newKeySet()).add(pos);
+		drawnLive.computeIfAbsent(level, l -> LongSets.synchronize(new LongOpenHashSet())).add(pos);
 		if (drawsCaves(level)) {
 			ChunkColors.Blocks copy = ChunkColors.copyOf(chunk);
 			int minY = level.getMinY();
