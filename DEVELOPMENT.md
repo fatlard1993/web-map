@@ -8,7 +8,7 @@ Install on the server alongside Fabric API (see `fabric.mod.json`); clients need
 
 ## Building
 
-The village, portal, ship, photo, area and glue layers, players' faces and the "Show me on maps" setting compile against their mods' jars, so `village-quests`, `player-portals`, `big-boats`, `redstone-photography`, `area-rewind`, `kragle`, `offline-skins` and `pandorical` must be checked out and built beside this one (`mc-build <mod>`). The build says which is missing if one is.
+The village, portal, ship, photo, shared place, area and glue layers, players' faces and the "Show me on maps" setting compile against their mods' jars, so `village-quests`, `player-portals`, `big-boats`, `redstone-photography`, `tp-me-plz`, `area-rewind`, `kragle`, `offline-skins` and `pandorical` must be checked out and built beside this one (`mc-build <mod>`). The build says which is missing if one is.
 
 ```
 ./gradlew build
@@ -20,7 +20,7 @@ The village, portal, ship, photo, area and glue layers, players' faces and the "
 
 ## Trying it
 
-`./gradlew runServer` starts a server in `run/`. With nobody connected almost no chunks load, so load some from the console, for example `forceload add -100 -100 100 100`; a `fill` high above them shows a change reaching the map within seconds. To try the integrated layers, put the built jars of Pandorical and the four mods above in `run/mods/`.
+`./gradlew runServer` starts a server in `run/`. With nobody connected almost no chunks load, so load some from the console, for example `forceload add -100 -100 100 100`; a `fill` high above them shows a change reaching the map within seconds. To try the integrated layers, put the built jars of the mods above in `run/mods/`.
 
 Open the map through a local web server, since the page fetches its tiles, which a browser refuses from a `file:` address:
 
