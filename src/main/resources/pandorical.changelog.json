@@ -3,6 +3,9 @@
     "The world as a map in a web page, top-down and shaded the way in-game maps are, kept current as it changes."
   ],
   "versions": {
+    "0.1.8": [
+      "Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin."
+    ],
     "0.1.7": [
       "A mod menu icon: land in map colours, a coast, a river and woods with the player marker, in a browser window.",
       "Areas glued with Kragle as a layer, and a button that selects one block by block and gives the /kragle and /unkragle commands for it.",
