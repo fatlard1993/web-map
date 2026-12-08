@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -219,7 +218,7 @@ final class Backfill {
 			public Holder<Biome> biome(int x, int y, int z) {
 				int index = (y >> 4) - level.getMinSectionY();
 				if (index < 0 || index >= sections.length || sections[index] == null) return level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS);
-				return sections[index].getNoiseBiome(QuartPos.fromBlock(x) & 3, QuartPos.fromBlock(y) & 3, QuartPos.fromBlock(z) & 3);
+				return sections[index].getBiome(x & 15, y & 15, z & 15);
 			}
 
 			public int top(int x, int z) {

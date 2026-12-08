@@ -1,7 +1,7 @@
 package justfatlard.web_map;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -12,7 +12,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.storage.LevelResource;
 
 import java.util.List;
 
+import net.minecraft.commands.CommandPermissionLevels;
 /** Wiring: the server's events to {@link Drawing} and {@link Layers}, and the page's files into place. */
 public class Main implements DedicatedServerModInitializer {
 	public static final String MOD_ID = "web-map-justfatlard";
@@ -69,16 +71,16 @@ public class Main implements DedicatedServerModInitializer {
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Main::tick);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(Commands.literal("webmap")
-			.requires(source -> Commands.LEVEL_GAMEMASTERS.check(source.permissions()))
+			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 			.then(Commands.literal("hide")
-				.then(Commands.argument("name", StringArgumentType.string())
-					.then(Commands.argument("radius", IntegerArgumentType.integer(1, 4096))
-						.executes(context -> hide(context.getSource(), StringArgumentType.getString(context, "name"), IntegerArgumentType.getInteger(context, "radius"))))))
+				.then(Commands.argument("name", StringArgument.string())
+					.then(Commands.argument("radius", IntegerArgument.integer(1, 4096))
+						.executes(context -> hide(context.getSource(), StringArgument.getString(context, "name"), IntegerArgument.getInteger(context, "radius"))))))
 			.then(Commands.literal("unhide")
-				.then(Commands.argument("name", StringArgumentType.string())
-					.suggests((context, builder) -> SharedSuggestionProvider.suggest(
-						config == null ? List.of() : config.hiddenAreas.stream().map(area -> area.name).toList(), builder))
-					.executes(context -> unhide(context.getSource(), StringArgumentType.getString(context, "name")))))
+				.then(Commands.argument("name", StringArgument.string())
+					.suggests(SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggest(
+						config == null ? List.of() : config.hiddenAreas.stream().map(area -> area.name).toList(), builder)))
+					.executes(context -> unhide(context.getSource(), StringArgument.getString(context, "name")))))
 			.then(Commands.literal("hidden").executes(context -> listHidden(context.getSource())))));
 	}
 

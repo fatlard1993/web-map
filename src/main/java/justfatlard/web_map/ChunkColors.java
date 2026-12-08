@@ -2,7 +2,6 @@ package justfatlard.web_map;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -303,7 +302,7 @@ final class ChunkColors {
 
 			public Holder<Biome> biome(int x, int y, int z) {
 				int index = Math.clamp((y >> 4) - minSection, 0, copies.length - 1);
-				return copies[index].getNoiseBiome(QuartPos.fromBlock(x) & 3, QuartPos.fromBlock(y) & 3, QuartPos.fromBlock(z) & 3);
+				return copies[index].getBiome(x & 15, y & 15, z & 15);
 			}
 		};
 	}
@@ -320,7 +319,7 @@ final class ChunkColors {
 			}
 
 			public Holder<Biome> biome(int x, int y, int z) {
-				return chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
+				return chunk.getBiome(x, y, z);
 			}
 		};
 	}
