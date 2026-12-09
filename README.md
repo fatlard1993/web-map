@@ -33,7 +33,7 @@ The page can show, over the map:
 - **Deaths**, each player's last three, for 30 days, with the death message and height
 - **World border**
 - **Day and night**: the overworld darkens at night, with the time of day beside the coordinates
-- **Sky builds**, on until a viewer turns it off, which shows the ground under anything built in the sky, cloud kingdoms and floating bases, in its place: anything with 16 blocks or more of open air under it and ground below, except leaves and roofs of natural rock, which are canopies and caves
+- **Sky builds**, on until a viewer turns it off, which shows the ground under anything built in the sky, cloud kingdoms and floating bases, in its place: anything with 16 blocks or more of open air under it and ground below, except leaves and roofs of natural rock or ice (icicles and ice crystals included, crafted ice bricks not), which are canopies and caves
 - **Caves**, off until a viewer turns it on: the overworld's caves instead of its surface, the floor of the first opening under each spot, darker the deeper it is
 - **Grid**, region and chunk lines with region numbers, off until a viewer turns it on
 

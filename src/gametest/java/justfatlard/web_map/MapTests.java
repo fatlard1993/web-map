@@ -249,6 +249,31 @@ public class MapTests {
 		helper.succeed();
 	}
 
+	@GameTest(skyAccess = true)
+	public void iceBricksAreASkyBuildButIciclesAndIceCrystalsAreACavesRoof(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		// Crafted ice, which 26.4 put in #ice beside the natural kinds, floating over gold, is a build
+		Block[] built = {Blocks.PACKED_ICE_BRICKS, Blocks.CHISELED_PACKED_ICE};
+		// An Ice Cave's hanging icicles and crystals, and natural packed ice, are not
+		Block[] natural = {Blocks.ICICLE, Blocks.ICE_CRYSTAL, Blocks.PACKED_ICE};
+		for (int i = 0; i < built.length + natural.length; i++) {
+			BlockPos floor = new BlockPos(2 + 2 * i, 1, 9), high = new BlockPos(2 + 2 * i, 30, 9);
+			helper.setBlock(floor, Blocks.GOLD_BLOCK);
+			Block block = i < built.length ? built[i] : natural[i - built.length];
+			helper.setBlock(high, block);
+			BlockPos at = helper.absolutePos(floor);
+			ChunkColors.Drawn drawn = ChunkColors.of(level, level.getChunkAt(at), false);
+			int under = drawn.under() == null ? 0 : drawn.under()[(at.getZ() & 15) * 16 + (at.getX() & 15)];
+			if (i < built.length) {
+				helper.assertTrue(isColourOf(Blocks.GOLD_BLOCK, level, at, under),
+					Component.literal(block + " in the sky is a build, so the gold under it is drawn, not " + Integer.toHexString(under)));
+			} else {
+				helper.assertTrue(under == 0, Component.literal(block + " overhead is a cave's roof, not a sky build, but " + at + " has " + Integer.toHexString(under)));
+			}
+		}
+		helper.succeed();
+	}
+
 	/** Whether one colour is the other dimmed: their channels in the same proportions, near enough. */
 	private static boolean sameHue(int seen, int full) {
 		int r = (seen >> 16) & 0xFF, g = (seen >> 8) & 0xFF, b = seen & 0xFF;

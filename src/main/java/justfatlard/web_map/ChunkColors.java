@@ -240,16 +240,27 @@ final class ChunkColors {
 		return skipped ? current : null;
 	}
 
-	/** What a cave's ceiling is made of, as nobody builds with it in the sky: stone, dirt, sand, ores, ice. */
+	/**
+	 * What a cave's ceiling is made of, as nobody builds with it in the sky: stone, dirt, sand, ores, ice, and
+	 * what hangs from it (dripstone, icicles, ice crystals). Ice by name rather than by #ice, which since 26.4
+	 * also holds the crafted packed ice bricks that people do build with.
+	 */
 	private static boolean isNaturalCeiling(BlockState state) {
 		return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER) || state.is(BlockTags.DIRT)
-			|| state.is(BlockTags.SAND) || state.is(BlockTags.TERRACOTTA) || state.is(BlockTags.ICE) || state.is(BlockTags.SNOW)
+			|| state.is(BlockTags.SAND) || state.is(BlockTags.TERRACOTTA) || isNaturalIce(state) || state.is(BlockTags.SNOW)
 			|| state.is(BlockTags.IRON_ORES) || state.is(BlockTags.GOLD_ORES) || state.is(BlockTags.COPPER_ORES)
 			|| BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().endsWith("_ore")
 			|| state.is(net.minecraft.world.level.block.Blocks.GRAVEL) || state.is(net.minecraft.world.level.block.Blocks.CLAY)
 			|| state.is(net.minecraft.world.level.block.Blocks.SANDSTONE) || state.is(net.minecraft.world.level.block.Blocks.RED_SANDSTONE)
 			|| state.is(net.minecraft.world.level.block.Blocks.CALCITE) || state.is(net.minecraft.world.level.block.Blocks.DRIPSTONE_BLOCK)
-			|| state.is(net.minecraft.world.level.block.Blocks.POINTED_DRIPSTONE) || state.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK);
+			|| state.is(BlockTags.SPELEOTHEMS) || state.is(net.minecraft.world.level.block.Blocks.ICE_CRYSTAL)
+			|| state.is(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK);
+	}
+
+	private static boolean isNaturalIce(BlockState state) {
+		return state.is(net.minecraft.world.level.block.Blocks.ICE) || state.is(net.minecraft.world.level.block.Blocks.PACKED_ICE)
+			|| state.is(net.minecraft.world.level.block.Blocks.BLUE_ICE) || state.is(net.minecraft.world.level.block.Blocks.BRITTLE_ICE)
+			|| state.is(net.minecraft.world.level.block.Blocks.FROSTED_ICE);
 	}
 
 	private static void describe(Info info, int index, Blocks blocks, int x, int y, int z, int minY) {
