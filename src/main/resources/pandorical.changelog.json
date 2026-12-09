@@ -3,6 +3,9 @@
     "The world as a map in a web page, top-down and shaded the way in-game maps are, kept current as it changes."
   ],
   "versions": {
+    "0.1.10": [
+      "The sky builds layer counts floating packed ice bricks as a build again, and an Ice Cave's icicles and ice crystals as a cave's roof, not a sky build."
+    ],
     "0.1.9": [
       "Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
     ],
