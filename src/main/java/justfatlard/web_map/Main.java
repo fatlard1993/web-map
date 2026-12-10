@@ -142,15 +142,12 @@ public class Main implements DedicatedServerModInitializer {
 
 	/**
 	 * An explosion is going off: on the map for a while if it is big enough to matter, a creeper's or
-	 * TNT's, not a wind charge's or a firework's pop. One deep underground is left off while players
-	 * there are, or the marks would trace a miner's tunnels.
+	 * TNT's, not a wind charge's or a firework's pop.
 	 */
 	public static void exploded(ServerLevel level, Entity direct, double x, double y, double z, float radius) {
 		if (radius < SMALLEST_EXPLOSION || layers == null || !config.events || !level.getServer().isSameThread()) return;
 		try {
-			BlockPos at = BlockPos.containing(x, y, z);
-			if (config.hideUnderground && buried(level, at)) return;
-			layers.happened(level, RecentEvents.EXPLOSION, explosionName(direct), at);
+			mark(level, RecentEvents.EXPLOSION, explosionName(direct), BlockPos.containing(x, y, z));
 		} catch (RuntimeException e) {
 			Output.LOGGER.warn("Could not mark an explosion on the map", e);
 		}
@@ -160,7 +157,7 @@ public class Main implements DedicatedServerModInitializer {
 	public static void raidStarted(ServerLevel level, BlockPos center) {
 		if (layers == null || !config.events || !level.getServer().isSameThread()) return;
 		try {
-			layers.happened(level, RecentEvents.RAID, "Raid started", center);
+			mark(level, RecentEvents.RAID, "Raid started", center);
 		} catch (RuntimeException e) {
 			Output.LOGGER.warn("Could not mark a raid on the map", e);
 		}
@@ -170,7 +167,7 @@ public class Main implements DedicatedServerModInitializer {
 	public static void spawned(Entity entity) {
 		if (!isBoss(entity) || layers == null || !config.events || !(entity.level() instanceof ServerLevel level)) return;
 		try {
-			layers.happened(level, RecentEvents.BOSS, entity.getType().getDescription().getString() + " spawned", entity.blockPosition());
+			mark(level, RecentEvents.BOSS, entity.getType().getDescription().getString() + " spawned", entity.blockPosition());
 		} catch (RuntimeException e) {
 			Output.LOGGER.warn("Could not mark a boss on the map", e);
 		}
@@ -180,10 +177,19 @@ public class Main implements DedicatedServerModInitializer {
 	public static void bossDied(Entity entity) {
 		if (!isBoss(entity) || layers == null || !config.events || !(entity.level() instanceof ServerLevel level)) return;
 		try {
-			layers.happened(level, RecentEvents.BOSS, entity.getType().getDescription().getString() + " defeated", entity.blockPosition());
+			mark(level, RecentEvents.BOSS, entity.getType().getDescription().getString() + " defeated", entity.blockPosition());
 		} catch (RuntimeException e) {
 			Output.LOGGER.warn("Could not mark a boss on the map", e);
 		}
+	}
+
+	/**
+	 * On the map, unless it happened deep underground while players there are left off: an event says
+	 * someone is near it, so one down there would show where they hide, or trace a miner's tunnels.
+	 */
+	private static void mark(ServerLevel level, String kind, String text, BlockPos at) {
+		if (config.hideUnderground && buried(level, at)) return;
+		layers.happened(level, kind, text, at);
 	}
 
 	private static boolean isBoss(Entity entity) {
@@ -200,7 +206,7 @@ public class Main implements DedicatedServerModInitializer {
 	/** Deeper than a house under the surface, as a player counts as underground; never under a roof over everything. */
 	private static boolean buried(ServerLevel level, BlockPos at) {
 		if (level.dimensionType().hasCeiling()) return false;
-		// An explosion's own chunk is loaded; were it not, it is left off rather than loaded to find out
+		// What happened here has its chunk loaded; were it not, it is left off rather than loaded to find out
 		if (!level.hasChunkAt(at.getX(), at.getZ())) return true;
 		return at.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) - Layers.UNDERGROUND_DEPTH;
 	}
@@ -212,6 +218,10 @@ public class Main implements DedicatedServerModInitializer {
 
 	static Output output() {
 		return output;
+	}
+
+	static boolean hidesUnderground() {
+		return config != null && config.hideUnderground;
 	}
 
 	private static void start(MinecraftServer server) {

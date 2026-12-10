@@ -159,6 +159,37 @@ public class MapTests {
 		helper.succeed();
 	}
 
+	@GameTest(skyAccess = true)
+	public void aBossDeepUndergroundIsLeftOffWhileUndergroundPlayersAre(GameTestHelper helper) throws Exception {
+		Layers layers = Main.layers();
+		Output output = Main.output();
+		helper.assertTrue(layers != null && output != null, Component.literal("the map is running"));
+		helper.assertTrue(Main.hidesUnderground(), Component.literal("the test server hides underground players, as by default"));
+		ServerLevel level = helper.getLevel();
+		// Farther apart than two of a kind are joined; both chunks loaded, as a boss's own always is
+		BlockPos surface = helper.absolutePos(HIGH_UP);
+		BlockPos deep = surface.east(64).below(30);
+		level.getChunkAt(surface);
+		level.getChunkAt(deep);
+		var up = net.minecraft.world.entity.EntityTypes.WARDEN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		var down = net.minecraft.world.entity.EntityTypes.WARDEN.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		up.snapTo(surface.getX() + 0.5, surface.getY(), surface.getZ() + 0.5);
+		down.snapTo(deep.getX() + 0.5, deep.getY(), deep.getZ() + 0.5);
+		Main.spawned(up);
+		Main.spawned(down);
+		Main.bossDied(down);
+		long after = System.currentTimeMillis();
+
+		layers.writeEvents(after + RecentEvents.LASTS_MILLIS / 2);
+		String folder = Dimensions.folder(level.dimension());
+		var onTop = eventsNear(output, folder, surface);
+		helper.assertTrue(onTop.size() == 1 && onTop.get(0).get("text").getAsString().equals("Warden spawned"),
+			Component.literal("a warden on the surface is marked, not " + onTop));
+		var below = eventsNear(output, folder, deep);
+		helper.assertTrue(below.isEmpty(), Component.literal("a warden 30 blocks down is left off, spawned or defeated, not " + below));
+		helper.succeed();
+	}
+
 	/** The served events.json, once the writer has caught up, as the marks within a few blocks of a spot. */
 	private static java.util.List<com.google.gson.JsonObject> eventsNear(Output output, String dimension, BlockPos at) throws Exception {
 		output.submit(() -> null).get(30, java.util.concurrent.TimeUnit.SECONDS);
