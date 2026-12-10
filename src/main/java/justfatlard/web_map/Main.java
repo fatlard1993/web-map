@@ -19,7 +19,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.util.List;
@@ -30,6 +34,8 @@ public class Main implements DedicatedServerModInitializer {
 	public static final String MOD_ID = "web-map-justfatlard";
 
 	private static final int FLUSH_TICKS = 100;
+	/** An explosion smaller than this is a wind charge's or a firework's, not one to put on the map. */
+	public static final float SMALLEST_EXPLOSION = 1.5F;
 	/** The page and the files it loads, copied out of the jar at every start so an update reaches it. */
 	private static final List<String> PAGE = List.of(
 		"index.html", "map.js", "map.css", "leaflet/leaflet.js", "leaflet/leaflet.css", "leaflet/LICENSE",
@@ -68,6 +74,8 @@ public class Main implements DedicatedServerModInitializer {
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (layers != null && entity instanceof ServerPlayer player) layers.died(player, source);
+			// The dragon never dies this way: its fight says so instead, through bossDied
+			if (entity.getType() != EntityTypes.ENDER_DRAGON) bossDied(entity);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Main::tick);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(Commands.literal("webmap")
@@ -130,6 +138,80 @@ public class Main implements DedicatedServerModInitializer {
 	/** Something in a chunk changed; called from the chunk itself, on the server thread. */
 	public static void changed(ServerLevel level, ChunkPos pos) {
 		if (drawing != null) drawing.changed(level, pos);
+	}
+
+	/**
+	 * An explosion is going off: on the map for a while if it is big enough to matter, a creeper's or
+	 * TNT's, not a wind charge's or a firework's pop. One deep underground is left off while players
+	 * there are, or the marks would trace a miner's tunnels.
+	 */
+	public static void exploded(ServerLevel level, Entity direct, double x, double y, double z, float radius) {
+		if (radius < SMALLEST_EXPLOSION || layers == null || !config.events || !level.getServer().isSameThread()) return;
+		try {
+			BlockPos at = BlockPos.containing(x, y, z);
+			if (config.hideUnderground && buried(level, at)) return;
+			layers.happened(level, RecentEvents.EXPLOSION, explosionName(direct), at);
+		} catch (RuntimeException e) {
+			Output.LOGGER.warn("Could not mark an explosion on the map", e);
+		}
+	}
+
+	/** A raid's first horn has sounded, at the village it is raiding. */
+	public static void raidStarted(ServerLevel level, BlockPos center) {
+		if (layers == null || !config.events || !level.getServer().isSameThread()) return;
+		try {
+			layers.happened(level, RecentEvents.RAID, "Raid started", center);
+		} catch (RuntimeException e) {
+			Output.LOGGER.warn("Could not mark a raid on the map", e);
+		}
+	}
+
+	/** Something new is in the world; a boss is marked. Called for every entity added, so it asks the type first. */
+	public static void spawned(Entity entity) {
+		if (!isBoss(entity) || layers == null || !config.events || !(entity.level() instanceof ServerLevel level)) return;
+		try {
+			layers.happened(level, RecentEvents.BOSS, entity.getType().getDescription().getString() + " spawned", entity.blockPosition());
+		} catch (RuntimeException e) {
+			Output.LOGGER.warn("Could not mark a boss on the map", e);
+		}
+	}
+
+	/** A boss has fallen. */
+	public static void bossDied(Entity entity) {
+		if (!isBoss(entity) || layers == null || !config.events || !(entity.level() instanceof ServerLevel level)) return;
+		try {
+			layers.happened(level, RecentEvents.BOSS, entity.getType().getDescription().getString() + " defeated", entity.blockPosition());
+		} catch (RuntimeException e) {
+			Output.LOGGER.warn("Could not mark a boss on the map", e);
+		}
+	}
+
+	private static boolean isBoss(Entity entity) {
+		EntityType<?> type = entity.getType();
+		return type == EntityTypes.WITHER || type == EntityTypes.ENDER_DRAGON || type == EntityTypes.WARDEN;
+	}
+
+	private static String explosionName(Entity direct) {
+		if (direct == null) return "Explosion";
+		if (direct.getType() == EntityTypes.TNT || direct.getType() == EntityTypes.TNT_MINECART) return "TNT explosion";
+		return direct.getType().getDescription().getString() + " explosion";
+	}
+
+	/** Deeper than a house under the surface, as a player counts as underground; never under a roof over everything. */
+	private static boolean buried(ServerLevel level, BlockPos at) {
+		if (level.dimensionType().hasCeiling()) return false;
+		// An explosion's own chunk is loaded; were it not, it is left off rather than loaded to find out
+		if (!level.hasChunkAt(at.getX(), at.getZ())) return true;
+		return at.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) - Layers.UNDERGROUND_DEPTH;
+	}
+
+	/** For the tests: the running map's layers and the folder it writes, or null while none is running. */
+	static Layers layers() {
+		return layers;
+	}
+
+	static Output output() {
+		return output;
 	}
 
 	private static void start(MinecraftServer server) {

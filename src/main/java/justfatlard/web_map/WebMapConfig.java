@@ -35,6 +35,7 @@ final class WebMapConfig {
 	boolean ships = true;
 	boolean photos = true;
 	boolean deaths = true;
+	boolean events = true;
 	boolean signs = true;
 	boolean beacons = true;
 	boolean places = true;
@@ -60,6 +61,7 @@ final class WebMapConfig {
 		layers.put("ships", ships);
 		layers.put("photos", photos);
 		layers.put("deaths", deaths);
+		layers.put("events", events);
 		layers.put("signs", signs);
 		layers.put("beacons", beacons);
 		layers.put("places", places);
@@ -131,7 +133,7 @@ final class WebMapConfig {
 		none.unreadable = true;
 		none.dimensions = List.of();
 		none.caves = List.of();
-		none.players = none.homes = none.villages = none.spawn = none.portals = none.ships = none.photos = none.deaths = none.signs = none.beacons = none.places = none.areas = none.glued = none.border = none.daylight = none.backfill = false;
+		none.players = none.homes = none.villages = none.spawn = none.portals = none.ships = none.photos = none.deaths = none.events = none.signs = none.beacons = none.places = none.areas = none.glued = none.border = none.daylight = none.backfill = false;
 		return none;
 	}
 

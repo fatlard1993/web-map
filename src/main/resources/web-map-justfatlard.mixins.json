@@ -3,7 +3,11 @@
   "package": "justfatlard.web_map.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "LevelChunkMixin"
+    "EnderDragonFightMixin",
+    "LevelChunkMixin",
+    "RaidMixin",
+    "ServerExplosionMixin",
+    "ServerLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

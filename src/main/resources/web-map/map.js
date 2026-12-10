@@ -11,7 +11,7 @@ const map = L.map('map', { crs, minZoom: 0, maxZoom: MOST, zoomSnap: 1, attribut
 map.setView([0, 0], NATIVE);
 
 const TITLES = { players: 'Players', homes: 'Homes', villages: 'Villages', spawn: 'Spawn',
-	portals: 'Portal links', ships: 'Ships', photos: 'Photos', signs: 'Signs', beacons: 'Beacons', places: 'Shared places', areas: 'Marked areas', glued: 'Glued areas', deaths: 'Deaths', border: 'World border', daylight: 'Day and night', sky: 'Sky builds', caves: 'Caves', grid: 'Grid' };
+	portals: 'Portal links', ships: 'Ships', photos: 'Photos', signs: 'Signs', beacons: 'Beacons', places: 'Shared places', areas: 'Marked areas', glued: 'Glued areas', deaths: 'Deaths', events: 'Recent events', border: 'World border', daylight: 'Day and night', sky: 'Sky builds', caves: 'Caves', grid: 'Grid' };
 const DIMENSION_TITLES = { minecraft_overworld: 'Overworld', minecraft_the_nether: 'Nether', minecraft_the_end: 'End' };
 const SHOWN_BY_DEFAULT = { grid: false, caves: false };
 const MARKER_LAYERS = ['homes', 'villages', 'spawn', 'portals', 'ships', 'photos', 'signs', 'beacons', 'places', 'areas', 'glued', 'deaths'];
@@ -195,6 +195,7 @@ map.on('baselayerchange', e => {
 	fitZoomOut();
 	refreshMarkers();
 	refreshPlayers();
+	refreshEvents();
 	if (layers.caves && map.hasLayer(layers.caves)) layers.caves.swap();
 	if (layers.sky) layers.sky.swap();
 	if (layers.daylight) layers.daylight.show();
@@ -620,6 +621,27 @@ async function refreshMarkers() {
 	}
 }
 
+// What just happened: explosions, raids, bosses. The server keeps each ten minutes; the page fades it
+// over them and drops it at the end, so a list left behind by a stopped server still goes.
+const EVENTS_LAST = 10 * 60000;
+let lastEvents = [];
+async function refreshEvents() {
+	if (!layers.events) return;
+	const events = await json('events.json').catch(() => null);
+	if (!events) return;
+	lastEvents = events;
+	layers.events.clearLayers();
+	for (const event of here(events)) {
+		const age = Date.now() - event.time;
+		if (age > EVENTS_LAST) continue;
+		const text = event.text + (event.count > 1 ? ' \u00d7' + event.count : '') + ', ' + ago(event.time);
+		const marker = named(L.marker(at(event.x, event.z), { icon: dot('event ' + event.kind), title: 'Height ' + event.y }), text);
+		const opacity = String(1 - 0.6 * Math.min(1, Math.max(0, age) / EVENTS_LAST));
+		marker.on('add', () => { marker.getElement().style.opacity = opacity; });
+		marker.addTo(layers.events);
+	}
+}
+
 let lastMarkers = {};
 let lastPlayers = [];
 const ago = time => {
@@ -901,6 +923,7 @@ function searchables() {
 		add('glued', 'Glued for ' + area.owners, { dimension: area.dimension, x: Math.floor((area.x0 + area.x1) / 2), z: Math.floor((area.z0 + area.z1) / 2) });
 	}
 	for (const death of lastMarkers.deaths || []) add('death', death.name + ' died', death);
+	for (const event of lastEvents) add('event ' + event.kind, event.text, event);
 	return found;
 }
 
@@ -1281,6 +1304,11 @@ function start(meta) {
 	if (layers.players) {
 		refreshPlayers();
 		setInterval(refreshPlayers, 5000);
+	}
+	if (layers.events) {
+		map.on('overlayadd', e => { if (e.layer === layers.events) refreshEvents(); });
+		refreshEvents();
+		setInterval(refreshEvents, 10000);
 	}
 }
 

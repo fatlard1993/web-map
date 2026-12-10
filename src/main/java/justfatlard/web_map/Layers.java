@@ -37,7 +37,7 @@ import java.util.function.Supplier;
 final class Layers {
 	private static final int PLAYERS_TICKS = 100;
 	/** How far under the surface a player counts as underground: deeper than a house is tall. */
-	private static final int UNDERGROUND_DEPTH = 8;
+	static final int UNDERGROUND_DEPTH = 8;
 	private static final int MARKERS_TICKS = 600;
 	private static final int SAVED_HOMES_TICKS = 12000;
 	private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
@@ -63,6 +63,9 @@ final class Layers {
 	private final Supplier<HiddenAreas> hidden;
 	private volatile boolean stopped;
 	private final Sightings<List<Spot>> sightings = new Sightings<>();
+	private final RecentEvents recent = new RecentEvents();
+	/** The events.json last written, so an unchanged list is not written again every few seconds. */
+	private String eventsWritten;
 
 	private record Spot(String name, String dimension, int x, int z, String wornName) {}
 	/** A layer whose mod threw or did not match this build: off until the server restarts. Both threads. */
@@ -88,6 +91,8 @@ final class Layers {
 
 		writeMeta(server);
 		if (!config.players) output.writeLater("players.json", "[]");
+		// Whatever the last run left is gone with it; switched off, the layer stays empty
+		writeEvents(System.currentTimeMillis());
 		writeWorld(server);
 		scanSavedHomes(server);
 		refreshPhotos(server);
@@ -96,6 +101,7 @@ final class Layers {
 
 	void tick(MinecraftServer server, int ticks) {
 		if (ticks % PLAYERS_TICKS == 0 && config.players) writePlayers(server);
+		if (ticks % PLAYERS_TICKS == 0 && config.events) writeEvents(System.currentTimeMillis());
 		if (ticks % PLAYERS_TICKS == 0 && (config.border || config.daylight)) writeWorld(server);
 		if (ticks % SAVED_HOMES_TICKS == 1) scanSavedHomes(server);
 		if (ticks % MARKERS_TICKS == 2) {
@@ -117,6 +123,36 @@ final class Layers {
 			(int) Math.floor(player.getZ()), message, System.currentTimeMillis()));
 		String snapshot = deaths.snapshot();
 		output.later("keep where players died", () -> deaths.write(snapshot));
+	}
+
+	/** Something worth a look happened here: on the map from the next events.json, a delay late, for ten minutes. */
+	void happened(ServerLevel level, String kind, String text, net.minecraft.core.BlockPos at) {
+		recent.happened(kind, text, Dimensions.folder(level.dimension()), at.getX(), at.getY(), at.getZ(), System.currentTimeMillis());
+	}
+
+	/**
+	 * The recent events, as {@code events.json}: only in dimensions drawn and outside hidden areas, and as
+	 * late as players are shown, so a mark never says where someone is at this moment. Written only
+	 * when it differs from the last, which an event aging out also makes it.
+	 */
+	void writeEvents(long now) {
+		JsonArray list = new JsonArray();
+		if (config.events) {
+			for (RecentEvents.Shown event : recent.shown(now, config.playerDelaySeconds * 1000L)) {
+				if (!shown(event.dimension(), event.x(), event.z())) continue;
+				JsonObject entry = spot(event.dimension(), event.x(), event.z());
+				entry.addProperty("y", event.y());
+				entry.addProperty("kind", event.kind());
+				entry.addProperty("text", event.text());
+				entry.addProperty("count", event.count());
+				entry.addProperty("time", event.time());
+				list.add(entry);
+			}
+		}
+		String json = GSON.toJson(list);
+		if (json.equals(eventsWritten)) return;
+		eventsWritten = json;
+		output.writeLater("events.json", json);
 	}
 
 	void entityUnloaded(Entity entity) {

@@ -128,6 +128,51 @@ public class MapTests {
 	}
 
 	@GameTest(skyAccess = true)
+	public void anExplosionIsOnTheMapForTenMinutes(GameTestHelper helper) throws Exception {
+		Layers layers = Main.layers();
+		Output output = Main.output();
+		helper.assertTrue(layers != null && output != null, Component.literal("the map is running"));
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(HIGH_UP);
+		long before = System.currentTimeMillis();
+		// Two creeper-sized blasts a few blocks apart are one mark counted twice; a wind charge's pop is none
+		level.explode(null, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 3.0F, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+		level.explode(null, at.getX() + 4.5, at.getY() + 0.5, at.getZ() + 0.5, 3.0F, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+		level.explode(null, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 1.2F, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
+		long after = System.currentTimeMillis();
+
+		// Five minutes on: past the delay players are shown late, well inside the ten minutes
+		layers.writeEvents(after + RecentEvents.LASTS_MILLIS / 2);
+		var near = eventsNear(output, Dimensions.folder(level.dimension()), at);
+		helper.assertTrue(near.size() == 1, Component.literal("one mark for the explosions, served in events.json, not " + near));
+		var mark = near.get(0);
+		helper.assertTrue(mark.get("kind").getAsString().equals("explosion") && mark.get("text").getAsString().equals("Explosion"),
+			Component.literal("marked as an explosion, not " + mark));
+		helper.assertTrue(mark.get("count").getAsInt() == 2, Component.literal("the two big ones counted, the small pop not, not " + mark.get("count")));
+		long time = mark.get("time").getAsLong();
+		helper.assertTrue(time >= before && time <= after, Component.literal("when it went off, for the page's minutes ago, not " + time));
+
+		// Ten minutes on, gone
+		layers.writeEvents(after + RecentEvents.LASTS_MILLIS + 1000);
+		var later = eventsNear(output, Dimensions.folder(level.dimension()), at);
+		helper.assertTrue(later.isEmpty(), Component.literal("aged out of events.json after ten minutes, not " + later));
+		helper.succeed();
+	}
+
+	/** The served events.json, once the writer has caught up, as the marks within a few blocks of a spot. */
+	private static java.util.List<com.google.gson.JsonObject> eventsNear(Output output, String dimension, BlockPos at) throws Exception {
+		output.submit(() -> null).get(30, java.util.concurrent.TimeUnit.SECONDS);
+		var list = com.google.gson.JsonParser.parseString(Files.readString(output.root.resolve("events.json"))).getAsJsonArray();
+		java.util.List<com.google.gson.JsonObject> near = new java.util.ArrayList<>();
+		for (var element : list) {
+			var mark = element.getAsJsonObject();
+			if (mark.get("dimension").getAsString().equals(dimension) && Math.abs(mark.get("x").getAsInt() - at.getX()) <= 8
+				&& Math.abs(mark.get("z").getAsInt() - at.getZ()) <= 8) near.add(mark);
+		}
+		return near;
+	}
+
+	@GameTest(skyAccess = true)
 	public void aSavedChunkIsDrawnAsItWasSaved(GameTestHelper helper) {
 		helper.setBlock(HIGH_UP, Blocks.EMERALD_BLOCK);
 		ServerLevel level = helper.getLevel();
