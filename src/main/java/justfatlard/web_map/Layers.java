@@ -71,6 +71,8 @@ final class Layers {
 	/** A layer whose mod threw or did not match this build: off until the server restarts. Both threads. */
 	private final Set<String> broken = ConcurrentHashMap.newKeySet();
 	private volatile JsonArray photos = new JsonArray();
+	/** What this map last showed of its own, by layer, as it goes out to Pandorical's markers. Both threads. */
+	private volatile java.util.Map<String, List<justfatlard.web_map.integration.MarkerBridge.Pin>> pins = java.util.Map.of();
 
 	/** @param hidden the areas the map never shows, as they are now */
 	Layers(Output output, WebMapConfig config, MinecraftServer server, Marks marks, Supplier<HiddenAreas> hidden) {
@@ -96,7 +98,29 @@ final class Layers {
 		writeWorld(server);
 		scanSavedHomes(server);
 		refreshPhotos(server);
+		if (PANDORICAL) {
+			// Static, read through Main, so a second world in the same JVM does not stack a second hider
+			guarded("markers", () -> {
+				justfatlard.web_map.integration.MarkerBridge.register(Layers::currentPins, Layers::currentlyHidden);
+				return Boolean.TRUE;
+			});
+		}
 		writeMarkers(server);
+	}
+
+	private static List<justfatlard.web_map.integration.MarkerBridge.Pin> currentPins(String layer) {
+		Layers layers = Main.layers();
+		return layers == null ? List.of() : layers.pins.getOrDefault(layer, List.of());
+	}
+
+	/**
+	 * A hidden area keeps its secret on every map, not only this one. With the settings unreadable the
+	 * hidden areas are unknown, so every marker is hidden until they are fixed.
+	 */
+	private static boolean currentlyHidden(net.minecraft.resources.ResourceKey<Level> dimension, int x, int z) {
+		Layers layers = Main.layers();
+		if (layers == null) return false;
+		return layers.config.unreadable || layers.hidden.get().coversBlock(Dimensions.folder(dimension), x, z);
 	}
 
 	void tick(MinecraftServer server, int ticks) {
@@ -287,6 +311,14 @@ final class Layers {
 
 	private void writeMarkers(MinecraftServer server) {
 		JsonObject markers = new JsonObject();
+		// The same as goes on the page goes out to other maps, so neither shows what the other would not
+		boolean publishing = PANDORICAL && !broken.contains("markers");
+		java.util.Map<String, List<justfatlard.web_map.integration.MarkerBridge.Pin>> out = new java.util.HashMap<>();
+		java.util.Map<String, net.minecraft.resources.ResourceKey<Level>> keys = new java.util.HashMap<>();
+		for (ServerLevel level : server.getAllLevels()) keys.put(Dimensions.folder(level.dimension()), level.dimension());
+		java.util.function.BiConsumer<String, justfatlard.web_map.integration.MarkerBridge.Pin> pin = (layer, p) -> {
+			if (publishing && p.dimension() != null) out.computeIfAbsent(layer, key -> new ArrayList<>()).add(p);
+		};
 		if (config.homes) {
 			JsonArray list = new JsonArray();
 			for (Homes.Home home : homes.all(server.getPlayerList().getPlayers())) {
@@ -294,6 +326,8 @@ final class Layers {
 				JsonObject entry = spot(home.dimension(), home.x(), home.z());
 				entry.addProperty("name", home.name());
 				list.add(entry);
+				pin.accept("home", new justfatlard.web_map.integration.MarkerBridge.Pin("home", home.player().toString(),
+					keys.get(home.dimension()), home.x(), home.z(), home.name() + "'s home", home.player()));
 			}
 			markers.add("homes", list);
 		}
@@ -308,6 +342,8 @@ final class Layers {
 					entry.addProperty("name", village.name());
 					entry.addProperty("radius", village.radius());
 					list.add(entry);
+					pin.accept("village", new justfatlard.web_map.integration.MarkerBridge.Pin("village", village.x() + "/" + village.z(),
+						Level.OVERWORLD, village.x(), village.z(), village.name() == null ? "Village" : village.name(), null));
 				}
 				markers.add("villages", list);
 			}
@@ -332,10 +368,15 @@ final class Layers {
 				if (!shown(mark.dimension(), mark.x(), mark.z())) continue;
 				JsonObject entry = spot(mark.dimension(), mark.x(), mark.z());
 				entry.addProperty("y", mark.y());
+				String markId = mark.dimension() + "/" + mark.x() + "/" + mark.y() + "/" + mark.z();
 				if (Marks.SIGN.equals(mark.kind())) {
 					entry.addProperty("text", mark.name());
 					signList.add(entry);
+					if (config.signs) pin.accept("sign", new justfatlard.web_map.integration.MarkerBridge.Pin("sign", markId,
+						keys.get(mark.dimension()), mark.x(), mark.z(), mark.name(), null));
 				} else {
+					if (config.beacons) pin.accept("beacon", new justfatlard.web_map.integration.MarkerBridge.Pin("beacon", markId,
+						keys.get(mark.dimension()), mark.x(), mark.z(), mark.name() == null ? "Beacon" : mark.name(), null));
 					if (mark.name() != null) entry.addProperty("name", mark.name());
 					JsonArray effects = new JsonArray();
 					mark.effects().forEach(effects::add);
@@ -419,6 +460,30 @@ final class Layers {
 				list.add(entry);
 			}
 			markers.add("deaths", list);
+		}
+		if (config.others && PANDORICAL) {
+			List<justfatlard.web_map.integration.MarkerBridge.Other> others = guarded("others",
+				() -> justfatlard.web_map.integration.MarkerBridge.others(server));
+			if (others != null) {
+				JsonArray list = new JsonArray();
+				for (var other : others) {
+					String dimension = Dimensions.folder(other.dimension());
+					if (!shown(dimension, other.x(), other.z())) continue;
+					JsonObject entry = spot(dimension, other.x(), other.z());
+					if (other.label() != null) entry.addProperty("name", other.label());
+					entry.addProperty("kind", other.kindName());
+					entry.addProperty("color", String.format("#%06x", other.color() & 0xFFFFFF));
+					list.add(entry);
+				}
+				markers.add("others", list);
+			}
+		}
+		if (publishing) {
+			pins = java.util.Map.copyOf(out);
+			guarded("markers", () -> {
+				justfatlard.web_map.integration.MarkerBridge.changed();
+				return Boolean.TRUE;
+			});
 		}
 		output.writeLater("markers.json", GSON.toJson(markers));
 	}
@@ -544,6 +609,7 @@ final class Layers {
 			case "places" -> TP_ME_PLZ;
 			case "areas" -> AREA_REWIND;
 			case "glued" -> KRAGLE;
+			case "others" -> PANDORICAL;
 			default -> true;
 		};
 	}

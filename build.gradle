@@ -113,6 +113,15 @@ fabricApi {
 	}
 }
 
+// The marker tests run against the Pandorical the layers bridge to, found as the layers find it.
+dependencies {
+	def pandoricalVersion = new Properties().with {
+		file("../pandorical/gradle.properties").withInputStream { load(it) }
+		getProperty("mod_version")
+	}
+	gametestImplementation files("../pandorical/build/libs/pandorical-${pandoricalVersion}.jar")
+}
+
 // As the rest of the suite does: a build compiles the tests, and running them, which starts a
 // server, is a deliberate act: ./gradlew verify
 afterEvaluate {

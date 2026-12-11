@@ -3,16 +3,18 @@
 	"id": "web-map-gametest",
 	"version": "1.0.0",
 	"name": "Web Map game tests",
-	"description": "Drawing the top block, and a change reaching its tile.",
+	"description": "Drawing the top block, a change reaching its tile, and map markers going out and coming back.",
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"justfatlard.web_map.MapTests"
+			"justfatlard.web_map.MapTests",
+			"justfatlard.web_map.MarkerTests"
 		]
 	},
 	"depends": {
 		"web-map-justfatlard": "*",
+		"pandorical": ">=15.47.0",
 		"fabric-gametest-api-v1": "*"
 	}
 }

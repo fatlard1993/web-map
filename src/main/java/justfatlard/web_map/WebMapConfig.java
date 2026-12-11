@@ -41,6 +41,7 @@ final class WebMapConfig {
 	boolean places = true;
 	boolean areas = true;
 	boolean glued = true;
+	boolean others = true;
 	boolean border = true;
 	boolean daylight = true;
 	boolean backfill = true;
@@ -67,6 +68,7 @@ final class WebMapConfig {
 		layers.put("places", places);
 		layers.put("areas", areas);
 		layers.put("glued", glued);
+		layers.put("others", others);
 		layers.put("border", border);
 		layers.put("daylight", daylight);
 		return layers;
@@ -133,7 +135,7 @@ final class WebMapConfig {
 		none.unreadable = true;
 		none.dimensions = List.of();
 		none.caves = List.of();
-		none.players = none.homes = none.villages = none.spawn = none.portals = none.ships = none.photos = none.deaths = none.events = none.signs = none.beacons = none.places = none.areas = none.glued = none.border = none.daylight = none.backfill = false;
+		none.players = none.homes = none.villages = none.spawn = none.portals = none.ships = none.photos = none.deaths = none.events = none.signs = none.beacons = none.places = none.areas = none.glued = none.others = none.border = none.daylight = none.backfill = false;
 		return none;
 	}
 

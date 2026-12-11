@@ -11,10 +11,10 @@ const map = L.map('map', { crs, minZoom: 0, maxZoom: MOST, zoomSnap: 1, attribut
 map.setView([0, 0], NATIVE);
 
 const TITLES = { players: 'Players', homes: 'Homes', villages: 'Villages', spawn: 'Spawn',
-	portals: 'Portal links', ships: 'Ships', photos: 'Photos', signs: 'Signs', beacons: 'Beacons', places: 'Shared places', areas: 'Marked areas', glued: 'Glued areas', deaths: 'Deaths', events: 'Recent events', border: 'World border', daylight: 'Day and night', sky: 'Sky builds', caves: 'Caves', grid: 'Grid' };
+	portals: 'Portal links', ships: 'Ships', photos: 'Photos', signs: 'Signs', beacons: 'Beacons', places: 'Shared places', areas: 'Marked areas', glued: 'Glued areas', others: 'Marked by other mods', deaths: 'Deaths', events: 'Recent events', border: 'World border', daylight: 'Day and night', sky: 'Sky builds', caves: 'Caves', grid: 'Grid' };
 const DIMENSION_TITLES = { minecraft_overworld: 'Overworld', minecraft_the_nether: 'Nether', minecraft_the_end: 'End' };
 const SHOWN_BY_DEFAULT = { grid: false, caves: false };
-const MARKER_LAYERS = ['homes', 'villages', 'spawn', 'portals', 'ships', 'photos', 'signs', 'beacons', 'places', 'areas', 'glued', 'deaths'];
+const MARKER_LAYERS = ['homes', 'villages', 'spawn', 'portals', 'ships', 'photos', 'signs', 'beacons', 'places', 'areas', 'glued', 'others', 'deaths'];
 const touch = matchMedia('(hover: none)').matches;
 // A pinch anywhere zooms the map, never the page: Safari on iOS ignores touch-action for pinches, so
 // its own gesture events are refused as well.
@@ -581,6 +581,16 @@ async function refreshMarkers() {
 			named(L.marker(at(area.x0, area.z0), { icon: dot('glued'), title: 'Heights ' + area.y0 + ' to ' + area.y1 }), 'Glued for ' + area.owners).addTo(layers.glued);
 		}
 	}
+	if (layers.others) {
+		// Published by mods this page knows nothing about, through Pandorical: each in its kind's colour, named with its kind
+		for (const other of here(markers.others)) {
+			const text = other.name ? other.name : other.kind;
+			const marker = named(L.marker(at(other.x, other.z), { icon: dot('other'), title: other.kind }), text);
+			const color = /^#[0-9a-f]{6}$/.test(other.color) ? other.color : '#cccccc';
+			marker.on('add', () => marker.getElement().style.setProperty('--other', color));
+			marker.addTo(layers.others);
+		}
+	}
 	if (layers.beacons) {
 		for (const beacon of here(markers.beacons)) {
 			const lit = beacon.levels > 0;
@@ -922,6 +932,7 @@ function searchables() {
 	for (const area of lastMarkers.glued || []) {
 		add('glued', 'Glued for ' + area.owners, { dimension: area.dimension, x: Math.floor((area.x0 + area.x1) / 2), z: Math.floor((area.z0 + area.z1) / 2) });
 	}
+	for (const other of lastMarkers.others || []) add('other', other.name || other.kind, other);
 	for (const death of lastMarkers.deaths || []) add('death', death.name + ' died', death);
 	for (const event of lastEvents) add('event ' + event.kind, event.text, event);
 	return found;
