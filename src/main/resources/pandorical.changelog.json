@@ -3,6 +3,9 @@
     "The world as a map in a web page, top-down and shaded the way in-game maps are, kept current as it changes."
   ],
   "versions": {
+    "0.1.12": [
+      "The homes, villages, map signs and beacons on the web map are on the minimap too, a hidden area keeps every mod's marks off every map, and a new layer shows places other mods mark."
+    ],
     "0.1.11": [
       "A recent events layer marks explosions, raids starting, and withers, ender dragons and wardens spawning or defeated for ten minutes, fading with how many minutes ago.",
       "A boss spawning or defeated, or a raid, more than 8 blocks underground is left off the recent events layer while underground players are hidden, as an explosion there already was."
