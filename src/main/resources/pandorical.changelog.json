@@ -19,10 +19,7 @@
       "The sky builds layer counts floating packed ice bricks as a build again, and an Ice Cave's icicles and ice crystals as a cave's roof, not a sky build."
     ],
     "0.1.9": [
-      "Runs on Minecraft 26.4, and builds against Fabric API 0.169.2 and Loader 0.20.1, the suite's pin."
-    ],
-    "0.1.8": [
-      "Builds against Fabric API 0.168.0 and Loader 0.20.1, the suite's pin."
+      "Runs on Minecraft 26.4."
     ],
     "0.1.7": [
       "A mod menu icon: land in map colours, a coast, a river and woods with the player marker, in a browser window.",
