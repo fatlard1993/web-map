@@ -1,7 +1,9 @@
 {
   "overview": [
-    "The world as a map in a web page, top-down and shaded the way in-game maps are, kept current as it changes."
+    "The whole world as a map in your browser, shaded like the maps you craft, with everyone's homes, villages, portals and photos on it, kept current as it changes.",
+    "Ask an op for the address."
   ],
+  "group": "Getting around",
   "versions": {
     "0.1.12": [
       "The homes, villages, map signs and beacons on the web map are on the minimap too, a hidden area keeps every mod's marks off every map, and a new layer shows places other mods mark."

@@ -2,18 +2,6 @@
 
 The world as a map in a web page: top-down, one pixel a block, coloured and shaded the way an in-game map is. Every block that has a map colour shows in its own, including blocks other mods add, so there is no resource pack to keep in step.
 
-It runs on the server and nothing needs to be installed by players.
-
-## How it stays current
-
-- A chunk is drawn when it loads and again whenever something in it changes, a few chunks each tick so no single tick carries the load. A chunk that changes without looking any different, a furnace burning say, is not drawn again.
-- A page left open fetches new tiles when the server has drawn something.
-- When nothing is loading or changing, nothing is drawn. Player positions and the other layers are still written every few seconds while the server runs.
-
-The world as it was before the map was installed is drawn once (and once more when an update adds to what each chunk holds), from the saved region files, without loading any of it into the game. It runs at low priority alongside everything else, even while an empty server is paused, picks up where it stopped after a restart, and is not repeated once finished. A large world takes a while: roughly an hour for a million chunks. A chunk drawn live meanwhile is newer than its save, and keeps the live drawing.
-
-The Nether is drawn as a slice a little under its roof, so it shows the floor and its caves rather than the roof. The End is drawn from above, the void left empty.
-
 ## Layers
 
 The page can show, over the map:
@@ -47,7 +35,25 @@ Clicking the map says where that spot is, its biome, what it is made of and how 
 
 Labels that would overlap gather into one list at the first of them, the rest keeping their dots; clicking a name in it does what clicking that label would, and clicking elsewhere in it zooms in until they spread apart. The map zooms out as far as it takes to see everything drawn, and the button under the zoom buttons shows all of it at once.
 
-## Settings
+An op can hide an area from the map, a secret base say; it looks like map nobody has explored.
+
+## How it stays current
+
+- A chunk is drawn when it loads and again whenever something in it changes, a few chunks each tick so no single tick carries the load. A chunk that changes without looking any different, a furnace burning say, is not drawn again.
+- A page left open fetches new tiles when the server has drawn something.
+- When nothing is loading or changing, nothing is drawn. Player positions and the other layers are still written every few seconds while the server runs.
+
+The world as it was before the map was installed is drawn once (and once more when an update adds to what each chunk holds), from the saved region files, without loading any of it into the game. It runs at low priority alongside everything else, even while an empty server is paused, picks up where it stopped after a restart, and is not repeated once finished. A large world takes a while: roughly an hour for a million chunks. A chunk drawn live meanwhile is newer than its save, and keeps the live drawing.
+
+The Nether is drawn as a slice a little under its roof, so it shows the floor and its caves rather than the roof. The End is drawn from above, the void left empty.
+
+## For server owners
+
+### Installing
+
+It runs on the server and nothing needs to be installed by players.
+
+### Settings
 
 `config/web-map-justfatlard.json`, read when the server starts, so a change takes a restart:
 
@@ -60,13 +66,13 @@ Labels that would overlap gather into one list at the first of them, the rest ke
 - `hiddenAreas`: areas never drawn and with no markers, kept by the commands below.
 - `backfill`: draw the saved world as described above; on by default. Which regions are done is kept in the world folder, in `web-map/drawn-regions.json`; delete it to draw the saved world again.
 
-## Hiding an area
+### Hiding an area
 
 An op can hide an area, a secret base say, with `/webmap hide <name> <radius>` where they stand. Nothing in it is drawn, what was drawn there is blanked, and no marker in it is listed. It is hidden in a shape made to look like map nobody has explored yet, ragged and lumpy and not centred on the spot, rather than as a box or a blur that would say something is there. `/webmap hidden` lists the hidden areas and `/webmap unhide <name>` shows one again, drawn as its chunks load or change.
 
 If the file cannot be read, nothing is drawn and no layer is offered until it is fixed, rather than every layer being switched back on.
 
-## What it writes
+### What it writes
 
 Everything the page needs goes in `web-map/` in the server's folder, and nothing else does:
 
@@ -79,7 +85,7 @@ Everything the page needs goes in `web-map/` in the server's folder, and nothing
 
 Where ships were last seen and players died, the map signs and beacons, the info palette, and which saved regions are drawn are kept in the world folder, in `web-map/`, not in the served folder.
 
-## Serving it
+### Serving it
 
 The folder is plain files; serve it with any web server. The map shows where everyone builds and sleeps, so if it can be reached from outside:
 
@@ -100,6 +106,6 @@ map.example.com {
 }
 ```
 
-## Development
+### Development
 
 Building and trying it are in [DEVELOPMENT.md](DEVELOPMENT.md).
