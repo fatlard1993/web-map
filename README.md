@@ -18,7 +18,7 @@ The page can show, over the map:
 - **Beacons**, every beacon with its name and effects, and the box its effects reach while it is lit
 - **Marked areas**, when Area Rewind is installed: each area marked with `/area mark`, dashed, and solid once a reset or restore of it waits for the next restart; an area reaching into a hidden area is left off
 - **Glued areas**, when Kragle is installed: each area glued with `/kragle`, in white, with who it is glued for; an area reaching into a hidden area is left off
-- **Marked by other mods**, with Pandorical 15.47.0 or later: any place another mod marks for every map through Pandorical that has no layer of its own here, in its colour and named with what kind of mark it is, so a mod added later shows without an update to this one. Only marks meant for everyone are shown; one kept for some players never is
+- **Marked by other mods**: any place another mod marks for every map through Pandorical that has no layer of its own here, in its colour and named with what kind of mark it is, so a mod added later shows without an update to this one. Only marks meant for everyone are shown; one kept for some players never is
 - **Deaths**, each player's last three, for 30 days, with the death message and height
 - **Recent events**, for ten minutes each, fading as they age and labelled with how many minutes ago: explosions (a creeper's or TNT's, not a wind charge's or a firework's pop), a raid starting, and a wither, ender dragon or warden spawning or being defeated. Several of one kind close together are one mark with a count, so a run of TNT is not a trail of marks. They are shown as late as players are, and anything more than 8 blocks underground (an explosion, a boss, a raid's centre) is left off while underground players are, so the marks never say where someone is at that moment, where they hide, or trace a miner's tunnels
 - **World border**
@@ -27,7 +27,7 @@ The page can show, over the map:
 - **Caves**, off until a viewer turns it on: the overworld's caves instead of its surface, the floor of the first opening under each spot, darker the deeper it is
 - **Grid**, region and chunk lines with region numbers, off until a viewer turns it on
 
-With Pandorical 15.47.0 or later, the homes, villages, map signs and beacons this map shows also go to every other map that reads Pandorical's map markers, [Map++](https://github.com/fatlard1993/map-plus-plus)'s minimap among them, exactly as shown here: a layer switched off, a dimension not drawn, a home whose owner turned off "Show me on maps" and anything in a hidden area stay off those too. A hidden area also keeps every other mod's marks off every map, and if the settings file cannot be read, no map shows any marks until it is fixed.
+With Pandorical, the homes, villages, map signs and beacons this map shows also go to every other map that reads Pandorical's map markers, [Map++](https://github.com/fatlard1993/map-plus-plus)'s minimap among them, exactly as shown here: a layer switched off, a dimension not drawn, a home whose owner turned off "Show me on maps" and anything in a hidden area stay off those too. A hidden area also keeps every other mod's marks off every map, and if the settings file cannot be read, no map shows any marks until it is fixed.
 
 Each viewer shows or hides layers in the box at the top right (tap it on a phone), and the page remembers their choice in their browser.
 
