@@ -16,7 +16,7 @@ The page can show, over the map:
 - **Signs**: a sign whose first line is `[map]` is a marker, named by its other lines
 - **Shared places**, when TP Me Plz is installed: each place a player has shared with everyone, by name and who shared it
 - **Beacons**, every beacon with its name and effects, and the box its effects reach while it is lit
-- **Marked areas**, when Area Rewind is installed: each area marked with `/area mark`, dashed, and solid once a reset or restore of it waits for the next restart; an area reaching into a hidden area is left off
+- **Marked areas**, when Area Rewind is installed: each area marked with `/area mark`, dashed, and solid once a reset or restore of it is waiting to be applied; an area reaching into a hidden area is left off
 - **Glued areas**, when Kragle is installed: each area glued with `/kragle`, in white, with who it is glued for; an area reaching into a hidden area is left off
 - **Marked by other mods**: any place another mod marks for every map through Pandorical that has no layer of its own here, in its colour and named with what kind of mark it is, so a mod added later shows without an update to this one. Only marks meant for everyone are shown; one kept for some players never is
 - **Deaths**, each player's last three, for 30 days, with the death message and height
