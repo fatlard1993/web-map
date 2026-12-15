@@ -43,7 +43,7 @@
       "The address bar holds where you are looking, so a link opens on the same spot; a search box finds players, homes, villages, portals, signs, beacons, shared places and deaths, or goes to typed coordinates; a ruler measures distances.",
       "New layers: signs whose first line is [map], beacons with their effects and reach, places shared in TP Me Plz, where players died, the world border, night darkening the overworld, and the caves under the surface.",
       "Sky builds such as cloud kingdoms can be hidden to see the ground under them.",
-      "Players show as their faces and glide between updates. For privacy they are shown 30 seconds late, and not at all while sneaking or deep underground.",
+      "Players glide between updates, and show as their faces when Offline Skins is installed. For privacy they are shown 30 seconds late, and not at all while sneaking or deep underground.",
       "Ops can hide an area from the map with /webmap hide; it looks like map nobody has explored.",
       "Pinching on a phone zooms the map rather than the page.",
       "The saved world is drawn once more, at low priority, so these details reach what was drawn before."
