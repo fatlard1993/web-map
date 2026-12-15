@@ -110,6 +110,10 @@ map.example.com {
 }
 ```
 
+### Mods that do the same job
+
+BlueMap, squaremap, Dynmap and Pl3xMap each draw the world as a web map too, so with one installed the server draws it twice. Each is listed as a conflict in this mod's manifest, so the loader says so at startup.
+
 ### Development
 
 Building and trying it are in [DEVELOPMENT.md](DEVELOPMENT.md).

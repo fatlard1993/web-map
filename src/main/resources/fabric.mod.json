@@ -28,6 +28,12 @@
     "minecraft": "${minecraftDependency}",
     "java": ">=25"
   },
+  "conflicts": {
+    "bluemap": "*",
+    "squaremap": "*",
+    "dynmap": "*",
+    "pl3xmap": "*"
+  },
   "suggests": {
     "village-quests-justfatlard": "*",
     "player-portals-justfatlard": ">=1.1.6",
