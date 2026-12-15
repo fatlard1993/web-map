@@ -5,6 +5,9 @@
   ],
   "group": "Getting around",
   "versions": {
+    "0.1.13": [
+      "Draws a world of your own too: /webmap gives a link to its map, served from your computer while the world is open."
+    ],
     "0.1.12": [
       "The homes, villages, map signs and beacons on the web map are on the minimap too, a hidden area keeps every mod's marks off every map, and a new layer shows places other mods mark."
     ],
