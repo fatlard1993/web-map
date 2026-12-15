@@ -2,7 +2,10 @@ package justfatlard.web_map;
 
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.StringArgument;
-import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.HoverEvent;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
@@ -26,11 +29,14 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import net.minecraft.commands.CommandPermissionLevels;
 /** Wiring: the server's events to {@link Drawing} and {@link Layers}, and the page's files into place. */
-public class Main implements DedicatedServerModInitializer {
+public class Main implements ModInitializer {
 	public static final String MOD_ID = "web-map-justfatlard";
 
 	private static final int FLUSH_TICKS = 100;
@@ -46,12 +52,22 @@ public class Main implements DedicatedServerModInitializer {
 	private static Layers layers;
 	private static Backfill backfill;
 	private static WebMapConfig config;
+	/** The page's own server, in a world of one's own; null on a dedicated server, which has its own. */
+	private static LocalPage page;
+	/** Set when a world's page is first made, so whoever joins first hears where it is. */
+	private static boolean newPage;
 	private static int ticks;
 	private static long seed;
 
 	@Override
-	public void onInitializeServer() {
+	public void onInitialize() {
 		ServerLifecycleEvents.SERVER_STARTING.register(Main::start);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+			if (!newPage || page == null) return;
+			newPage = false;
+			handler.player.sendSystemMessage(Component.literal("This world has a web map: ").append(link())
+				.append(". /webmap gives the link again."));
+		});
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			if (layers == null) return;
 			layers.started(server);
@@ -78,18 +94,40 @@ public class Main implements DedicatedServerModInitializer {
 			if (entity.getType() != EntityTypes.ENDER_DRAGON) bossDied(entity);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(Main::tick);
-		CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> dispatcher.register(Commands.literal("webmap")
+		CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) -> {
+			// On a dedicated server the address is the owner's to give out; at home it is this machine's.
+			// Brigadier merges the two registrations under the first one's requirement, so each
+			// subcommand below carries its own as well.
+			if (environment.includeIntegrated && !environment.includeDedicated) {
+				dispatcher.register(Commands.literal("webmap").executes(context -> {
+					if (page == null) {
+						context.getSource().sendFailure(Component.literal("The map is not running"));
+						return 0;
+					}
+					context.getSource().sendSuccess(() -> Component.literal("This world's web map: ").append(link()), false);
+					return 1;
+				}));
+			}
+			dispatcher.register(Commands.literal("webmap")
 			.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
-			.then(Commands.literal("hide")
+			.then(Commands.literal("hide").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.argument("name", StringArgument.string())
 					.then(Commands.argument("radius", IntegerArgument.integer(1, 4096))
 						.executes(context -> hide(context.getSource(), StringArgument.getString(context, "name"), IntegerArgument.getInteger(context, "radius"))))))
-			.then(Commands.literal("unhide")
+			.then(Commands.literal("unhide").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.argument("name", StringArgument.string())
 					.suggests(SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggest(
 						config == null ? List.of() : config.hiddenAreas.stream().map(area -> area.name).toList(), builder)))
 					.executes(context -> unhide(context.getSource(), StringArgument.getString(context, "name")))))
-			.then(Commands.literal("hidden").executes(context -> listHidden(context.getSource())))));
+			.then(Commands.literal("hidden").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS)).executes(context -> listHidden(context.getSource()))));
+		});
+	}
+
+	private static Component link() {
+		String address = page.address();
+		return Component.literal(address).withStyle(style -> style.withUnderlined(true)
+			.withClickEvent(new ClickEvent.OpenUrl(URI.create(address)))
+			.withHoverEvent(new HoverEvent.ShowText(Component.literal("Open it in your browser"))));
 	}
 
 	/** Hides an area around where the command was run, in its dimension, from the map. */
@@ -226,7 +264,11 @@ public class Main implements DedicatedServerModInitializer {
 
 	private static void start(MinecraftServer server) {
 		config = WebMapConfig.load();
-		output = new Output(FabricLoader.getInstance().getGameDir().resolve("web-map"));
+		// A game has many worlds, so each keeps its page in its own folder, gone when the world is
+		Path root = server.isDedicatedServer() ? FabricLoader.getInstance().getGameDir().resolve("web-map")
+			: server.getWorldPath(LevelResource.ROOT).resolve("web-map-page");
+		newPage = !server.isDedicatedServer() && !Files.exists(root.resolve("index.html"));
+		output = new Output(root);
 		Output writing = output;
 		drawing = new Drawing(output, config.drawnDimensions(), config.caveDimensions(),
 			server.getWorldPath(LevelResource.ROOT).resolve("web-map"),
@@ -242,8 +284,15 @@ public class Main implements DedicatedServerModInitializer {
 				Output.LOGGER.warn("Could not put {} in place", file, e);
 			}
 		}
-		Output.LOGGER.info("Drawing {} into {}; parts of the world not loaded since the map was installed stay blank until they are",
-			config.dimensions, output.root);
+		if (!server.isDedicatedServer()) {
+			try {
+				page = new LocalPage(root);
+			} catch (Exception e) {
+				Output.LOGGER.warn("Could not serve the page; it is still drawn into {}", root, e);
+			}
+		}
+		Output.LOGGER.info("Drawing {} into {}{}; parts of the world not loaded since the map was installed stay blank until they are",
+			config.dimensions, output.root, page == null ? "" : ", served at " + page.address());
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -254,6 +303,11 @@ public class Main implements DedicatedServerModInitializer {
 		if (ticks % FLUSH_TICKS == 0) drawing.flush();
 	}
 
+	/** Where this world's page is served, or null when nothing here serves it. */
+	static String pageAddress() {
+		return page == null ? null : page.address();
+	}
+
 	/** Never throws: an exception from a stop handler cuts off every handler after it. */
 	private static void stop() {
 		Output closing = output;
@@ -261,6 +315,9 @@ public class Main implements DedicatedServerModInitializer {
 		Layers ending = layers;
 		if (backfill != null) backfill.stop();
 		backfill = null;
+		if (page != null) page.stop();
+		page = null;
+		newPage = false;
 		output = null;
 		drawing = null;
 		layers = null;

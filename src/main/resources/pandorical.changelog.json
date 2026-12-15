@@ -1,7 +1,7 @@
 {
   "overview": [
     "The whole world as a map in your browser, shaded like the maps you craft, with everyone's homes, villages, portals and photos on it, kept current as it changes.",
-    "Ask an op for the address."
+    "Ask an op for the address, or in a world of your own, type /webmap."
   ],
   "group": "Getting around",
   "versions": {

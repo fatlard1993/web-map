@@ -47,11 +47,15 @@ The world as it was before the map was installed is drawn once (and once more wh
 
 The Nether is drawn as a slice a little under its roof, so it shows the floor and its caves rather than the roof. The End is drawn from above, the void left empty.
 
+## In A World Of Your Own
+
+The map draws a singleplayer world too. `/webmap` gives its link, to a page served from your own computer while the world is open and reachable from nowhere else; the first time a world opens with the map, you are told once. Each world keeps its own map, in `web-map-page` in its folder, so deleting the world deletes its map.
+
 ## For server owners
 
 ### Installing
 
-It runs on the server and nothing needs to be installed by players.
+On a server it runs there, and nothing needs to be installed by players.
 
 ### Settings
 

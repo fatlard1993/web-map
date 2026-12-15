@@ -13,12 +13,12 @@
   },
   "license": "MIT",
   "icon": "assets/web-map-justfatlard/icon.png",
-  "environment": "server",
+  "environment": "*",
   "mixins": [
     "web-map-justfatlard.mixins.json"
   ],
   "entrypoints": {
-    "server": [
+    "main": [
       "justfatlard.web_map.Main"
     ]
   },

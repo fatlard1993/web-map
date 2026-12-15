@@ -16,7 +16,7 @@ The village, portal, ship, photo, shared place, area and glue layers, players' f
 
 ## Testing
 
-`./gradlew build` compiles the gametests; `./gradlew verify` runs them, on a headless test server: the top block of a column is the one drawn, a change reaches its tile and its info picture, the tiles reach down far enough to show everything drawn, map signs are found live and saved, the cave view shows a cave's floor but not a house's, a hidden area is never drawn, positions are shown the delay late, deaths are kept, an explosion is a mark in `events.json` for ten minutes, and a boss deep underground is left off it while underground players are. They are server gametests, where the rest of the suite has client ones, because a server-only mod never loads in a client.
+`./gradlew build` compiles the gametests; `./gradlew verify` runs them, on a headless test server: the top block of a column is the one drawn, a change reaches its tile and its info picture, the tiles reach down far enough to show everything drawn, map signs are found live and saved, the cave view shows a cave's floor but not a house's, a hidden area is never drawn, positions are shown the delay late, deaths are kept, an explosion is a mark in `events.json` for ten minutes, and a boss deep underground is left off it while underground players are. `./gradlew runClientGameTest` opens a singleplayer world: the page is written into that world's folder and served on this machine only, nothing beside it can be asked for, a player without cheats gets the link but can't list or unhide hidden areas, and the page stops being served when the world closes.
 
 ## Trying it
 

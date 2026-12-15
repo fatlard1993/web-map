@@ -108,7 +108,7 @@ fabricApi {
 		createSourceSet = true
 		modId = "web-map-gametest"
 		enableGameTests = true
-		enableClientGameTests = false
+		enableClientGameTests = true
 		eula = true
 	}
 }

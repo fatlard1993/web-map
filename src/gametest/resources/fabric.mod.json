@@ -10,11 +10,15 @@
 		"fabric-gametest": [
 			"justfatlard.web_map.MapTests",
 			"justfatlard.web_map.MarkerTests"
+		],
+		"fabric-client-gametest": [
+			"justfatlard.web_map.SingleplayerMap"
 		]
 	},
 	"depends": {
 		"web-map-justfatlard": "*",
 		"pandorical": ">=15.47.0",
-		"fabric-gametest-api-v1": "*"
+		"fabric-gametest-api-v1": "*",
+		"fabric-client-gametest-api-v1": "*"
 	}
 }
