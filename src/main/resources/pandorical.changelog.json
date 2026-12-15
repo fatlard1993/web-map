@@ -5,6 +5,10 @@
   ],
   "group": "Getting around",
   "versions": {
+    "0.1.14": [
+      "Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
+      "Its commands say what they are for, on its page in the mod menu."
+    ],
     "0.1.13": [
       "Draws a world of your own too: /webmap gives a link to its map, served from your computer while the world is open."
     ],
