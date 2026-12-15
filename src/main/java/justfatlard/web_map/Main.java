@@ -61,6 +61,9 @@ public class Main implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("pandorical")) {
+			justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/webmap", "Gives the link to this world's web map");
+		}
 		ServerLifecycleEvents.SERVER_STARTING.register(Main::start);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			if (!newPage || page == null) return;
