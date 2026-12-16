@@ -22,9 +22,6 @@
     "0.1.10": [
       "The sky builds layer counts floating packed ice bricks as a build again, and an Ice Cave's icicles and ice crystals as a cave's roof, not a sky build."
     ],
-    "0.1.9": [
-      "Runs on Minecraft 26.4."
-    ],
     "0.1.7": [
       "Areas glued with Kragle as a layer, and a button that selects one block by block and gives the /kragle and /unkragle commands for it.",
       "The record of chunks drawn from the live world takes a fraction of the memory, which matters on a server that stays up while players roam."
