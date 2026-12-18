@@ -4,6 +4,8 @@
 
 The world as a map in a web page: top-down, one pixel a block, coloured and shaded the way an in-game map is. Every block that has a map colour shows in its own, including blocks other mods add, so there is no resource pack to keep in step.
 
+![The map page in a browser: a stretch of world from above, a lake, a village with its paths, an autumn forest and a snowy mountain, with the spawn, a player and three map signs marked, and the zoom, search and layer buttons over it](screenshots/web-map.png)
+
 ## Layers
 
 The page can show, over the map:

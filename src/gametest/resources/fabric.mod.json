@@ -12,7 +12,8 @@
 			"justfatlard.web_map.MarkerTests"
 		],
 		"fabric-client-gametest": [
-			"justfatlard.web_map.SingleplayerMap"
+			"justfatlard.web_map.SingleplayerMap",
+			"justfatlard.web_map.Showcase"
 		]
 	},
 	"depends": {
