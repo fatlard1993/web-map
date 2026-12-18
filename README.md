@@ -37,7 +37,7 @@ Clicking the map says where that spot is, its biome, what it is made of and how 
 
 Labels that would overlap gather into one list at the first of them, the rest keeping their dots; clicking a name in it does what clicking that label would, and clicking elsewhere in it zooms in until they spread apart. The map zooms out as far as it takes to see everything drawn, and the button under the zoom buttons shows all of it at once.
 
-An op can hide an area from the map, a secret base say; it looks like map nobody has explored.
+An op can hide an area from the map, a secret base say, with `/webmap hide <name> <radius>` where they stand; it looks like map nobody has explored.
 
 ## How it stays current
 
@@ -49,7 +49,7 @@ The world as it was before the map was installed is drawn once (and once more wh
 
 The Nether is drawn as a slice a little under its roof, so it shows the floor and its caves rather than the roof. The End is drawn from above, the void left empty.
 
-## In A World Of Your Own
+## In a world of your own
 
 The map draws a singleplayer world too. `/webmap` gives its link, to a page served from your own computer while the world is open and reachable from nowhere else; the first time a world opens with the map, you are told once. Each world keeps its own map, in `web-map-page` in its folder, so deleting the world deletes its map.
 
@@ -57,7 +57,7 @@ The map draws a singleplayer world too. `/webmap` gives its link, to a page serv
 
 ### Installing
 
-On a server it runs there, and nothing needs to be installed by players.
+On a server it runs there, beside [Fabric API](https://modrinth.com/mod/fabric-api), and nothing needs to be installed by players.
 
 ### Settings
 
