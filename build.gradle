@@ -12,6 +12,9 @@ base {
 repositories {
 }
 
+// Each sibling's jar by mod id, as found below, for the showcase's game further down.
+ext.siblingJars = [:]
+
 dependencies {
 	// Optional integrations, compiled against the sibling checkouts' jars and never bundled: the
 	// village, portal, ship and photo layers need village-quests, player-portals, big-boats and
@@ -45,6 +48,7 @@ dependencies {
 				" (or ./gradlew build in ../${mod}) first - this mod compiles against its API.")
 		}
 		compileOnly files(jar)
+		siblingJars[pair[1]] = jar
 	}
 
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -125,6 +129,14 @@ dependencies {
 		getProperty("mod_version")
 	}
 	gametestImplementation files("../pandorical/build/libs/pandorical-${pandoricalVersion}.jar")
+
+	// The showcase's second picture is of the layers the other mods add, so they are in its game,
+	// and only its (WEB_MAP_SHOWCASE=1): every other test runs the map on its own, as a server
+	// without them would. It ties a pair of portals as Player Portals' own showcase does.
+	gametestCompileOnly files(siblingJars["player-portals-justfatlard"])
+	if (System.getenv("WEB_MAP_SHOWCASE") != null) {
+		siblingJars.each { id, jar -> if (id != "pandorical") gametestRuntimeOnly files(jar) }
+	}
 }
 
 // As the rest of the suite does: a build compiles the tests, and running them, which starts a

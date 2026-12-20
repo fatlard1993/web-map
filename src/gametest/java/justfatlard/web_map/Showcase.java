@@ -31,7 +31,9 @@ import java.util.stream.Stream;
  * {@code screenshots/web-map.png}, as Pandorical's pictures land, for mc-shots. The picture is a
  * 1150 by 860 window on the middle of the drawn square at zoom 5, two pixels a block, which the
  * square just fills wherever the world's spawn lands, with the first visit's hint about blank areas
- * dismissed. The browser is
+ * dismissed. Then {@link OtherMods} stages a ship, a pair of linked portals, a marked area and a
+ * glued one in the same square, and the page is pictured again as {@code screenshots/web-map-layers.png}.
+ * The browser is
  * {@code WEB_MAP_BROWSER} when set, else the first Chromium on the path or in Playwright's cache.
  *
  * <p>Only when asked, with {@code WEB_MAP_SHOWCASE=1} in the environment: the client tests here are
@@ -79,6 +81,16 @@ public final class Showcase implements FabricClientGameTest {
 			Path picture = out.getParent().getParent().resolve("screenshots/web-map.png");
 			shoot(out, picture, "minecraft_overworld/%d/%d/5".formatted(cx, cz));
 			System.out.println("[web-map test] the picture is " + picture);
+
+			// The second picture: the same square with other mods' layers on it, a ship on the
+			// water, a pair of linked portals, a marked area and a glued one.
+			if (OtherMods.stage(context, world, cx, cz)) {
+				waitForQuiet(context, page.resolve("tiles"));
+				copy(page, out);
+				Path layers = out.getParent().getParent().resolve("screenshots/web-map-layers.png");
+				shoot(out, layers, "minecraft_overworld/%d/%d/5".formatted(cx, cz));
+				System.out.println("[web-map test] the layers picture is " + layers);
+			}
 		}
 	}
 

@@ -27,3 +27,12 @@ Open the map through a local web server, since the page fetches its tiles, which
 ```
 cd run/web-map && python3 -m http.server 8000
 ```
+
+## Pictures
+
+`WEB_MAP_SHOWCASE=1 xvfb-run -a -s "-screen 0 2048x1152x24" ./gradlew runClientGameTest` runs the showcase (see `Showcase`), which draws a seeded square of world and has a headless Chromium picture the page. With the variable set, the build also puts the sibling jars above in the test game, so the showcase stages a ship, a pair of linked portals, a marked area and a glued one (`OtherMods`) and pictures the page again.
+
+- `screenshots/web-map.png`: the page on the drawn square at zoom 5, no crop.
+- `screenshots/web-map-layers.png`: the same view with the Ships, Portal links, Marked areas and Glued areas layers on it, no crop; `mc-shots` kept it a PNG. Used in [With other mods](docs/with-other-mods.md).
+
+A run rewrites both; put back whichever one you did not mean to retake.

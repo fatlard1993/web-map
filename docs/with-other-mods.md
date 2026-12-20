@@ -4,6 +4,8 @@ Web Map needs none of these. Each one installed on the server adds to the page, 
 
 ## Layers from other mods
 
+![The map page over a lake and its shores: the ship Wren out on the water, a magenta line joining two portals named Long Walk across the land, a dashed red box round the area marked Orchard, a white box round an area glued for Player0, and the spawn, a player and map signs beside them](../screenshots/web-map-layers.png)
+
 - **[Village Quests](https://github.com/fatlard1993/village-quests)**: a Villages layer, each village by its name and size.
 - **[Player Portals](https://github.com/fatlard1993/player-portals)**: a Portal links layer, each tied pair of portals in its own colour, a hub's spokes as dotted lines, and where the far end is when it is in another world. Clicking a portal shows its other end.
 - **[Big Boats](https://github.com/fatlard1993/big-boats)**: a Ships layer, each ship by name where she is while somebody is near her, and where she was last seen while nobody is.
