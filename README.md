@@ -24,6 +24,7 @@ The map draws a singleplayer world too. `/webmap` gives its link, to a page serv
 - [Using the page](docs/using-the-map.md): clicking a spot, links, search, the ruler, selecting an area for Area Rewind or Kragle, and labels that overlap.
 - [How it stays current](docs/staying-current.md): when a chunk is drawn, drawing the saved world, and how the Nether and the End are drawn.
 - [Settings, hiding an area, and what it writes](docs/server.md): every setting in the config file, hiding an area from the map, and the files the map writes.
+- [With other mods](docs/with-other-mods.md): the layers and buttons each of Village Quests, Player Portals, Big Boats, Redstone Photography, TP Me Plz, Area Rewind, Kragle and Offline Skins adds, and the marks shared with other maps through Pandorical.
 
 ## For server owners
 
