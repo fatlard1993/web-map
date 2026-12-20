@@ -5,9 +5,6 @@
   ],
   "group": "Getting around",
   "versions": {
-    "0.1.16": [
-      "The readme shows the mod at work in pictures that each earn their place, cropped to their subject and no heavier than a readme needs."
-    ],
     "0.1.14": [
       "Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
       "Its commands say what they are for, on its page in the mod menu."
