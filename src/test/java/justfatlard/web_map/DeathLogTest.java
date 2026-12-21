@@ -84,4 +84,15 @@ class DeathLogTest {
 		Files.writeString(file, "{not json");
 		assertTrue(new DeathLog(file).all(NOW).isEmpty(), "a file that will not parse should not stop the server; it starts an empty log");
 	}
+
+	@Test
+	void aFileThatWillNotReadIsNeverWrittenOver() throws Exception {
+		Path file = folder.resolve("deaths.json");
+		Files.writeString(file, "[{\"player\":");
+		DeathLog log = new DeathLog(file);
+		assertEquals("[{\"player\":", Files.readString(folder.resolve("deaths.json.bad")), "a file that will not read should be copied aside to .bad");
+		log.died(new DeathLog.Death(STEVE, "Steve", "minecraft:overworld", 1, 2, 3, null, NOW));
+		log.write(log.snapshot());
+		assertEquals("[{\"player\":", Files.readString(file), "a death after a failed read should not write over the history it could not read");
+	}
 }

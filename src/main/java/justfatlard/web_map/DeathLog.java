@@ -26,6 +26,8 @@ final class DeathLog {
 	record Death(String player, String name, String dimension, int x, int y, int z, String message, long time) {}
 
 	private final Path file;
+	/** The file would not read, so writing would replace what it holds with what this run saw. */
+	private boolean unreadable;
 	private final List<Death> deaths = new ArrayList<>();
 
 	DeathLog(Path file) {
@@ -35,7 +37,15 @@ final class DeathLog {
 			List<Death> stored = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), new TypeToken<List<Death>>() {}.getType());
 			if (stored != null) for (Death death : stored) if (death != null && isPlayer(death.player()) && death.name() != null) deaths.add(clean(death));
 		} catch (Exception e) {
-			Output.LOGGER.warn("Could not read where players died from {}", file, e);
+			unreadable = true;
+			Path aside = file.resolveSibling(file.getFileName() + ".bad");
+			try {
+				Files.copy(file, aside, StandardCopyOption.REPLACE_EXISTING);
+			} catch (Exception copy) {
+				Output.LOGGER.error("Could not copy {} aside to {}", file, aside, copy);
+			}
+			Output.LOGGER.error("Could not read where players died from {}. Nothing will be written over it until it reads:"
+				+ " fix or remove it and restart the server. A copy is at {}", file, aside, e);
 		}
 	}
 
@@ -57,6 +67,7 @@ final class DeathLog {
 	}
 
 	void write(String snapshot) throws Exception {
+		if (unreadable) return;
 		Files.createDirectories(file.getParent());
 		Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
 		Files.writeString(temporary, snapshot, StandardCharsets.UTF_8);

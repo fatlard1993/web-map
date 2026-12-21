@@ -71,4 +71,15 @@ class ShipLogTest {
 		Files.writeString(file, "[{");
 		assertTrue(new ShipLog(file).all().isEmpty(), "a file that will not parse should not stop the server; it starts an empty log");
 	}
+
+	@Test
+	void aFileThatWillNotReadIsNeverWrittenOver() throws Exception {
+		Path file = folder.resolve("ships.json");
+		Files.writeString(file, "[{");
+		ShipLog log = new ShipLog(file);
+		assertEquals("[{", Files.readString(folder.resolve("ships.json.bad")), "a file that will not read should be copied aside to .bad");
+		log.sweep(List.of(new ShipLog.Ship("a", "Ark", "minecraft:overworld", 0, 0, 10, NOW)), NOW);
+		log.write(log.snapshot());
+		assertEquals("[{", Files.readString(file), "a sweep after a failed read should not write over the ships it could not read");
+	}
 }
