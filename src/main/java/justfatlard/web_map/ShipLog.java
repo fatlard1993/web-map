@@ -95,7 +95,7 @@ final class ShipLog {
 	private static Ship clean(Ship ship) {
 		String name = ship.name() == null ? null
 			: ship.name().length() > LONGEST_NAME ? ship.name().substring(0, LONGEST_NAME) : ship.name();
-		return new Ship(ship.id(), name, ship.dimension() == null ? "" : Dimensions.folder(ship.dimension()),
+		return new Ship(ship.id(), name, ship.dimension() == null || ship.dimension().isEmpty() ? "" : Dimensions.folder(ship.dimension()),
 			ship.x(), ship.z(), ship.blocks(), ship.lastSeen());
 	}
 }

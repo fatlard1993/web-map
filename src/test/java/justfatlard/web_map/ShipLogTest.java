@@ -56,10 +56,8 @@ class ShipLogTest {
 		assertEquals(64, log.all().get(0).name().length(), "a long ship name should be cut short");
 		assertEquals("minecraft_the_end", log.all().get(0).dimension(), "the dimension should be stored as its folder name");
 		assertEquals("", log.all().get(1).dimension(), "a missing dimension should be stored as empty, not null");
-		// A ship stored without a dimension reads back as "_", not "": cleaning twice differs from once. Left out here
-		log.gone("b");
 		log.write(log.snapshot());
-		assertEquals(log.all(), new ShipLog(file).all(), "a log read back should hold the same ships");
+		assertEquals(log.all(), new ShipLog(file).all(), "a log read back should hold the same ships, one without a dimension included");
 		assertFalse(new ShipLog(file).isLive("a"), "a ship read back from the file should not be live until a sweep sees it");
 	}
 

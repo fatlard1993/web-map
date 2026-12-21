@@ -95,4 +95,13 @@ class DeathLogTest {
 		log.write(log.snapshot());
 		assertEquals("[{\"player\":", Files.readString(file), "a death after a failed read should not write over the history it could not read");
 	}
+
+	@Test
+	void aDeathWithoutADimensionReadsBackWithout() throws Exception {
+		Path file = folder.resolve("deaths.json");
+		DeathLog log = new DeathLog(file);
+		log.died(new DeathLog.Death(STEVE, "Steve", null, 1, 2, 3, null, NOW));
+		log.write(log.snapshot());
+		assertEquals("", new DeathLog(file).all(NOW).getFirst().dimension(), "a death stored without a dimension should read back without one, not as \"_\"");
+	}
 }

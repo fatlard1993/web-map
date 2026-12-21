@@ -86,7 +86,7 @@ final class DeathLog {
 	private static Death clean(Death death) {
 		String message = death.message() == null ? null
 			: death.message().length() > LONGEST_MESSAGE ? death.message().substring(0, LONGEST_MESSAGE) : death.message();
-		return new Death(death.player(), death.name(), death.dimension() == null ? "" : Dimensions.folder(death.dimension()),
+		return new Death(death.player(), death.name(), death.dimension() == null || death.dimension().isEmpty() ? "" : Dimensions.folder(death.dimension()),
 			death.x(), death.y(), death.z(), message, death.time());
 	}
 }
