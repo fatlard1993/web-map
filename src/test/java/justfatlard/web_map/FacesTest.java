@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** A face is the skin's 8x8 face with its hat over it where the hat is solid, written only for names safe as file names. */
 class FacesTest {
@@ -76,5 +77,14 @@ class FacesTest {
 		String changed = faces.face("Steve", skin(64, 64, 0xFF00AA00));
 		assertNotEquals(first, changed, "a new skin should give a new version, so the page asks for it afresh");
 		assertEquals(0xFF00AA00, ImageIO.read(folder.resolve("Steve.png").toFile()).getRGB(3, 7), "a new skin should be drawn over the old face");
+	}
+
+	@Test
+	void aFaceDeletedWhileRunningIsDrawnAgain() throws Exception {
+		Faces faces = new Faces(folder);
+		String version = faces.face("Steve", skin(64, 64, BASE));
+		Files.delete(folder.resolve("Steve.png"));
+		assertEquals(version, faces.face("Steve", skin(64, 64, BASE)), "the same skin should still give the same version");
+		assertTrue(Files.exists(folder.resolve("Steve.png")), "a face gone from the served folder should be drawn again, not taken as written");
 	}
 }

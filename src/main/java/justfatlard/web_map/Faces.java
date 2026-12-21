@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 /**
  * Players' faces for the page, {@code heads/<name>.png}: the 8x8 face of their skin with its hat
- * layer over it, written again only when the skin changed. Writer thread only.
+ * layer over it, written again only when the skin changed or the file is gone. Writer thread only.
  */
 final class Faces {
 	/** A name that is safe as a file name and in a URL; anything else gets no face. */
@@ -31,7 +31,8 @@ final class Faces {
 		if (skin == null || !NAME.matcher(name).matches()) return null;
 		int version = Arrays.hashCode(skin);
 		Integer before = written.get(name);
-		if (before != null && before == version) return Integer.toHexString(version);
+		Path file = folder.resolve(name + ".png");
+		if (before != null && before == version && Files.exists(file)) return Integer.toHexString(version);
 		try {
 			BufferedImage image = ImageIO.read(new ByteArrayInputStream(skin));
 			if (image == null || image.getWidth() < 64 || image.getHeight() < 32) return null;
@@ -44,7 +45,6 @@ final class Faces {
 				}
 			}
 			Files.createDirectories(folder);
-			Path file = folder.resolve(name + ".png");
 			Path temporary = folder.resolve(name + ".png.tmp");
 			ImageIO.write(face, "png", temporary.toFile());
 			Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
