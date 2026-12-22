@@ -5,6 +5,10 @@
   ],
   "group": "Getting around",
   "versions": {
+    "0.1.18": [
+      "Where players died and where ships were last seen are no longer lost to a file that will not read.",
+      "A player's face deleted from the served heads folder while the server runs is drawn again, not left missing until their skin changes."
+    ],
     "0.1.14": [
       "Names the mods that do the same job as conflicts, so the loader says so at startup, and the readme says why.",
       "Its commands say what they are for, on its page in the mod menu."
