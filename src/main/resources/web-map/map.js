@@ -986,6 +986,13 @@ const Search = L.Control.extend({
 
 // --- Measuring: points clicked in turn, and how far it is along them ---
 
+// While points are being picked, a click means the ground under it: names on the map let it through
+// (.measuring in map.css), and two quick clicks are two points, not a zoom.
+function pointing(on) {
+	map.getContainer().classList.toggle('measuring', on);
+	if (on) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+}
+
 let measuring = null;
 const WALKING = 4.317, SPRINTING = 5.612;
 const duration = seconds => seconds < 90 ? Math.round(seconds) + ' s' : Math.round(seconds / 60) + ' min';
@@ -1002,7 +1009,7 @@ function stopMeasuring() {
 	if (!measuring) return;
 	measuring.layer.remove();
 	measuring.button.classList.remove('on');
-	map.getContainer().classList.remove('measuring');
+	pointing(false);
 	measuring = null;
 }
 
@@ -1025,7 +1032,7 @@ const Measure = L.Control.extend({
 			const total = L.tooltip({ permanent: true, direction: 'right', offset: [8, 0], className: 'measure-total' });
 			measuring = { layer, line, total, button };
 			button.classList.add('on');
-			map.getContainer().classList.add('measuring');
+			pointing(true);
 		});
 		return bar;
 	}
@@ -1154,7 +1161,7 @@ function stopSelecting() {
 	if (!selecting) return;
 	selecting.layer.remove();
 	selecting.button.classList.remove('on');
-	map.getContainer().classList.remove('measuring');
+	pointing(false);
 	map.closePopup();
 	selecting = null;
 }
@@ -1164,7 +1171,7 @@ function startSelecting(button, tool) {
 	const layer = L.layerGroup().addTo(map);
 	selecting = { layer, button, tool, first: null };
 	button.classList.add('on');
-	map.getContainer().classList.add('measuring');
+	pointing(true);
 }
 
 const SelectControl = L.Control.extend({

@@ -139,6 +139,7 @@ html, body { touch-action: none; overscroll-behavior: none; }
 .glue-heights { display: flex; gap: 4px; }
 .area-name { width: 100%; box-sizing: border-box; margin: 4px 0; font: inherit; }
 .measuring, .measuring .leaflet-interactive { cursor: crosshair; }
+.measuring .leaflet-marker-pane * { pointer-events: none; }
 .measure-total { background: var(--panel); color: var(--fg); border: 0; box-shadow: none; font-weight: 600; }
 .measure-total::before { display: none; }
 
