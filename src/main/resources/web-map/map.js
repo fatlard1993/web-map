@@ -1051,7 +1051,7 @@ map.on('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && viewer.hidden) { stopMeasuring(); stopSelecting(); } });
 
-// --- Selecting an area: two corners clicked, for Area Rewind or Kragle ---
+// --- Selecting an area: a box dragged, or two corners clicked, for Area Rewind or Kragle ---
 
 // The page cannot change the world; it hands over the command, to be run in game where its permission
 // is checked. Each tool says how two corners become a box, and what to offer for it.
@@ -1098,7 +1098,7 @@ function areaView(x0, z0, x1, z1) {
 	buttons.append(spotButton('Copy /area mark', button => copy(command(), button)), spotButton('Start over', startOver));
 	const hint = document.createElement('p');
 	hint.className = 'spot-other';
-	hint.textContent = 'Run it in game, then /area reset or /area restore to queue the change for the next restart.';
+	hint.textContent = 'Nothing is marked yet: run it in game as an operator, then /area reset or /area restore to queue the change for the next restart.';
 	view.append(heading, name, buttons, hint);
 	return view;
 }
@@ -1143,7 +1143,7 @@ function glueView(x0, z0, x1, z1) {
 		spotButton('Start over', startOver));
 	const hint = document.createElement('p');
 	hint.className = 'spot-other';
-	hint.textContent = 'Run it in game as an operator. Leave the heights blank to glue from the bottom of the world to the top.';
+	hint.textContent = 'Nothing is glued yet: run it in game as an operator. Leave the heights blank to glue from the bottom of the world to the top.';
 	view.append(heading, owners, heights, buttons, hint);
 	return view;
 }
@@ -1160,21 +1160,34 @@ const SELECT_TOOLS = {
 	}
 };
 
+const drawing = document.getElementById('drawing');
+const say = text => { drawing.textContent = text; drawing.hidden = !text; };
+const HOW = touch ? 'Drag a finger across the area, or tap two opposite corners. Two fingers move the map.'
+	: 'Drag across the area, or click two opposite corners. Scroll to zoom, Esc to stop.';
+const HOW_NEXT = touch ? 'Now tap the opposite corner.' : 'Now click the opposite corner.';
+
+// Dragging draws while a tool is on, so it cannot also move the map, nor Shift and a drag zoom it
 function stopSelecting() {
 	if (!selecting) return;
-	selecting.layer.remove();
-	selecting.button.classList.remove('on');
-	pointing(false);
-	map.closePopup();
+	const { layer, button } = selecting;
 	selecting = null;
+	layer.remove();
+	button.classList.remove('on');
+	pointing(false);
+	map.dragging.enable();
+	map.boxZoom.enable();
+	say('');
+	map.closePopup();
 }
 
 function startSelecting(button, tool) {
 	map.closePopup();
-	const layer = L.layerGroup().addTo(map);
-	selecting = { layer, button, tool, first: null };
+	selecting = { layer: L.layerGroup().addTo(map), button, tool, first: null, done: false };
 	button.classList.add('on');
 	pointing(true);
+	map.dragging.disable();
+	map.boxZoom.disable();
+	say(HOW);
 }
 
 const SelectControl = L.Control.extend({
@@ -1198,24 +1211,107 @@ const SelectControl = L.Control.extend({
 	}
 });
 
+const blockAt = latlng => ({ x: Math.floor(latlng.lng), z: Math.floor(latlng.lat) });
+
+function setCorner(corner) {
+	const { layer, tool } = selecting;
+	map.closePopup();
+	layer.clearLayers();
+	selecting.first = corner;
+	selecting.done = false;
+	L.circleMarker(at(corner.x, corner.z), { radius: 3, color: tool.color, weight: 2, fillOpacity: 1, interactive: false }).addTo(layer);
+	say(HOW_NEXT);
+}
+
+function showBox(a, b) {
+	const { layer, tool } = selecting;
+	const box = tool.snap(a, b);
+	layer.clearLayers();
+	L.rectangle([[box.z0, box.x0], [box.z1 + 1, box.x1 + 1]], { color: tool.color, weight: 2, fillOpacity: 0.1, interactive: false }).addTo(layer);
+	say((box.x1 - box.x0 + 1) + ' by ' + (box.z1 - box.z0 + 1) + ' blocks');
+	return box;
+}
+
+function finishBox(a, b) {
+	const mine = selecting;
+	const { x0, z0, x1, z1 } = showBox(a, b);
+	mine.done = true;
+	surface.classList.add('drawn');
+	say('');
+	// Above the box, not over it, so what was drawn can be checked
+	const popup = L.popup({ maxWidth: 320, className: 'spot-popup', closeOnClick: false, autoClose: false,
+		autoPanPaddingTopLeft: [5, narrow ? 60 : 5] })
+		.setLatLng([z0, (x0 + x1 + 1) / 2]).setContent(mine.tool.view(x0, z0, x1, z1));
+	// Closing it lets go of the box, ready to draw another
+	popup.on('remove', () => {
+		surface.classList.remove('drawn');
+		if (selecting !== mine || !mine.done) return;
+		mine.layer.clearLayers();
+		mine.first = null;
+		mine.done = false;
+		say(HOW);
+	});
+	popup.openOn(map);
+}
+
 map.on('click', e => {
-	if (!selecting) return;
-	const { tool } = selecting;
-	const x = Math.floor(e.latlng.lng), z = Math.floor(e.latlng.lat);
-	if (!selecting.first || selecting.done) {
-		selecting.layer.clearLayers();
-		selecting.first = { x, z };
-		selecting.done = false;
-		L.circleMarker(at(x, z), { radius: 3, color: tool.color, weight: 2, fillOpacity: 1, interactive: false }).addTo(selecting.layer);
-		return;
-	}
-	const { x0, z0, x1, z1 } = tool.snap(selecting.first, { x, z });
-	selecting.done = true;
-	selecting.layer.clearLayers();
-	L.rectangle([[z0, x0], [z1 + 1, x1 + 1]], { color: tool.color, weight: 2, fillOpacity: 0.1, interactive: false }).addTo(selecting.layer);
-	L.popup({ maxWidth: 320, className: 'spot-popup', closeOnClick: false, autoClose: false })
-		.setLatLng([z0 + (z1 - z0) / 2, x0 + (x1 - x0) / 2]).setContent(tool.view(x0, z0, x1, z1)).openOn(map);
+	if (!selecting || drew) return;
+	const corner = blockAt(e.latlng);
+	if (!selecting.first || selecting.done) setCorner(corner);
+	else finishBox(selecting.first, corner);
 });
+
+// A press that moves this far, in pixels, is a drag; less is a click with an unsteady hand
+const DRAG_FROM = 6;
+let press = null;
+// A mouse let go after a drag also clicks, which is not a corner
+let drew = false;
+const surface = map.getContainer();
+
+function dropDrag() {
+	if (!press) return;
+	const dragged = press.dragging;
+	press = null;
+	if (!dragged || !selecting) return;
+	selecting.layer.clearLayers();
+	selecting.first = null;
+	say(HOW);
+}
+
+surface.addEventListener('pointerdown', e => {
+	// A second finger means the map is being pinched, not drawn on
+	if (!e.isPrimary) { drew = true; return dropDrag(); }
+	press = null;
+	drew = false;
+	if (!selecting || e.button !== 0 || e.target.closest('.leaflet-control, .leaflet-popup')) return;
+	press = { id: e.pointerId, x: e.clientX, y: e.clientY, from: blockAt(map.mouseEventToLatLng(e)), dragging: false };
+});
+// Else a drag also selects the page's text, or picks up a tile as a picture
+surface.addEventListener('mousedown', e => { if (press) e.preventDefault(); });
+surface.addEventListener('pointermove', e => {
+	if (!selecting) return;
+	if (press && e.pointerId === press.id) {
+		if (!press.dragging) {
+			if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_FROM) return;
+			press.dragging = drew = true;
+			// Followed past the map's edge and over its buttons, until it is let go
+			surface.setPointerCapture(e.pointerId);
+			map.closePopup();
+			selecting.first = press.from;
+			selecting.done = false;
+		}
+		showBox(press.from, blockAt(map.mouseEventToLatLng(e)));
+	} else if (!press && e.pointerType === 'mouse' && selecting.first && !selecting.done) {
+		showBox(selecting.first, blockAt(map.mouseEventToLatLng(e)));
+	}
+});
+surface.addEventListener('pointerup', e => {
+	if (!press || e.pointerId !== press.id) return;
+	const { from, dragging } = press;
+	press = null;
+	if (dragging && selecting) finishBox(from, blockAt(map.mouseEventToLatLng(e)));
+});
+surface.addEventListener('pointercancel', dropDrag);
 
 // --- The world: the overworld's time of day, shading the map, and each dimension's border ---
 

@@ -64,6 +64,8 @@ test {
 	// The game writes its log beside whatever directory it starts in; keep that out of the repo.
 	workingDir = layout.buildDirectory.dir("test-run").get().asFile
 	doFirst { workingDir.mkdirs() }
+	// The page a browser test opens, straight from the sources unless another copy is named
+	systemProperty 'web-map.page', System.getenv('WEB_MAP_PAGE') ?: file('src/main/resources/web-map').path
 }
 
 // Fabric tests these predicates against the loader's *normalized* game version,

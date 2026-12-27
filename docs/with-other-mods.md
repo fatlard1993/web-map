@@ -11,8 +11,8 @@ Web Map needs none of these. Each one installed on the server adds to the page, 
 - **[Big Boats](https://github.com/fatlard1993/big-boats)**: a Ships layer, each ship by name where she is while somebody is near her, and where she was last seen while nobody is.
 - **[Redstone Photography](https://github.com/fatlard1993/redstone-photography)**: a Photos layer, a pin where each photo was taken that opens the photo. A camera block's photos share one pin.
 - **[TP Me Plz](https://github.com/fatlard1993/tp-me-plz)**: a Shared places layer, each place a player has shared with everyone, by name and who shared it. Private places are never on the page.
-- **[Area Rewind](https://github.com/fatlard1993/area-rewind)**: a Marked areas layer, each area marked with `/area mark`, dashed, and solid while a reset or restore of it waits. A button under the ruler selects an area in whole chunks and gives the `/area mark` command for it.
-- **[Kragle](https://github.com/fatlard1993/kragle)**: a Glued areas layer, each glued area in white with who it is glued for. A white button selects an area block by block and gives the `/kragle` and `/unkragle` commands for it.
+- **[Area Rewind](https://github.com/fatlard1993/area-rewind)**: a Marked areas layer, each area marked with `/area mark`, dashed, and solid while a reset or restore of it waits. A button under the ruler lets you draw an area, in whole chunks, and gives the `/area mark` command for it.
+- **[Kragle](https://github.com/fatlard1993/kragle)**: a Glued areas layer, each glued area in white with who it is glued for. A white button lets you draw an area, block by block, and gives the `/kragle` and `/unkragle` commands for it.
 - **[Offline Skins](https://github.com/fatlard1993/offline-skins)**: players on the page are shown by their faces, from the skin each picked there or their own.
 
 ## With Pandorical

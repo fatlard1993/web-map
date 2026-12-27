@@ -140,6 +140,11 @@ html, body { touch-action: none; overscroll-behavior: none; }
 .area-name { width: 100%; box-sizing: border-box; margin: 4px 0; font: inherit; }
 .measuring, .measuring .leaflet-interactive { cursor: crosshair; }
 .measuring .leaflet-marker-pane * { pointer-events: none; }
+/* Leaflet lets the browser scroll with one finger once dragging is off; here that finger draws */
+.leaflet-container.measuring { touch-action: none; }
+/* A phone has no room for the buttons beside a drawn box's popup, and they would cover its fields */
+@media (max-width: 600px) { .drawn .leaflet-top.leaflet-left { display: none; } }
+#drawing { font-weight: 600; border-left: 3px solid #ffd23f; }
 .measure-total { background: var(--panel); color: var(--fg); border: 0; box-shadow: none; font-weight: 600; }
 .measure-total::before { display: none; }
 
