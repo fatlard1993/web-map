@@ -5,6 +5,11 @@
   ],
   "group": "Getting around",
   "versions": {
+    "0.1.19": [
+      "A name on the map no longer catches a click meant for the ruler or for drawing an area, and a quick second tap no longer zooms the map.",
+      "An area drawn on the map is let go when the dimension is switched, rather than copying a command for the wrong one.",
+      "An area can be drawn on the map by dragging across it, with a mouse or a finger, as well as by clicking two corners."
+    ],
     "0.1.18": [
       "Where players died and where ships were last seen are no longer lost to a file that will not read.",
       "A player's face deleted from the served heads folder while the server runs is drawn again, not left missing until their skin changes."
