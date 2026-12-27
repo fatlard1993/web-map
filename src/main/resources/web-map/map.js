@@ -191,6 +191,9 @@ map.on('overlayadd', e => { shown[e.layer.key] = true; kept.set('web-map layers'
 map.on('overlayremove', e => { shown[e.layer.key] = false; kept.set('web-map layers', shown); });
 map.on('baselayerchange', e => {
 	dimension = e.layer.folder;
+	// A box or a line drawn on one dimension means nothing on another
+	stopMeasuring();
+	stopSelecting();
 	kept.set('web-map dimension', dimension);
 	fitZoomOut();
 	refreshMarkers();
