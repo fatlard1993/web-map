@@ -58,11 +58,18 @@ public class Main implements ModInitializer {
 	private static boolean newPage;
 	private static int ticks;
 	private static long seed;
+	/** The page's extents as last written, which say how far out each dimension is drawn. */
+	private static volatile String extents = "{}";
 
 	@Override
 	public void onInitialize() {
 		if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("pandorical")) {
 			justfatlard.pandorical.api.PandoricalApi.commandHelp().describe("/webmap", "Gives the link to this world's web map");
+			try {
+				TableMap.register();
+			} catch (LinkageError older) {
+				Output.LOGGER.warn("Pandorical is older than 15.63.0, so cartography tables do not open the map");
+			}
 		}
 		ServerLifecycleEvents.SERVER_STARTING.register(Main::start);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -261,12 +268,24 @@ public class Main implements ModInitializer {
 		return output;
 	}
 
+	/** Null while no map is running. */
+	static Drawing drawing() {
+		return drawing;
+	}
+
+	/** The furthest zoom out drawn of a dimension, by its folder. */
+	static int floor(String folder) {
+		var drawn = com.google.gson.JsonParser.parseString(extents).getAsJsonObject().getAsJsonObject(folder);
+		return drawn == null ? 0 : drawn.get("floor").getAsInt();
+	}
+
 	static boolean hidesUnderground() {
 		return config != null && config.hideUnderground;
 	}
 
 	private static void start(MinecraftServer server) {
 		config = WebMapConfig.load();
+		extents = "{}";
 		// A game has many worlds, so each keeps its page in its own folder, gone when the world is
 		Path root = server.isDedicatedServer() ? FabricLoader.getInstance().getGameDir().resolve("web-map")
 			: server.getWorldPath(LevelResource.ROOT).resolve("web-map-page");
@@ -275,7 +294,10 @@ public class Main implements ModInitializer {
 		Output writing = output;
 		drawing = new Drawing(output, config.drawnDimensions(), config.caveDimensions(),
 			server.getWorldPath(LevelResource.ROOT).resolve("web-map"),
-			extents -> writing.writeLater("version.json", "{\"tiles\":" + System.currentTimeMillis() + ",\"extents\":" + extents + "}"));
+			reach -> {
+				extents = reach;
+				writing.writeLater("version.json", "{\"tiles\":" + System.currentTimeMillis() + ",\"extents\":" + reach + "}");
+			});
 		layers = new Layers(output, config, server, drawing.marks(), drawing::hidden);
 		seed = server.getWorldGenSettings().options().seed();
 		drawing.hide(new HiddenAreas(config.hiddenAreas, seed));

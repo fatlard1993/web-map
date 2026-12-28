@@ -12,6 +12,7 @@ The world as a map in a web page: top-down, one pixel a block, coloured and shad
 - **Layers over the map**: players, homes, spawn, map signs, beacons, deaths, recent events, the world border, day and night, sky builds, caves and a grid, and more when other mods are installed: villages, portal links, ships, photos, shared places, marked and glued areas. Each viewer shows or hides layers in the box at the top right.
 - **A sign whose first line is `[map]` is a marker**, named by its other lines.
 - **Clicking the map says where that spot is**, its biome, what it is made of and how high it is, with buttons to copy its coordinates or a `/tp` command. The search box finds what the layers show by name, in any dimension.
+- **It opens in the game too**, from a World map button on the cartography table, for players with [Pandorical](https://github.com/fatlard1993/pandorical). [With other mods](docs/with-other-mods.md) says what it shows.
 - **Players are shown 30 seconds late**, and anyone sneaking or more than 8 blocks underground is left off.
 
 ## In a world of your own

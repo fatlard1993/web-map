@@ -71,6 +71,9 @@ final class Layers {
 	/** A layer whose mod threw or did not match this build: off until the server restarts. Both threads. */
 	private final Set<String> broken = ConcurrentHashMap.newKeySet();
 	private volatile JsonArray photos = new JsonArray();
+	/** The players and markers the page was last given, for the map at a cartography table. Never changed once here. */
+	private volatile JsonArray playersShown = new JsonArray();
+	private volatile JsonObject markersShown = new JsonObject();
 	/** What this map last showed of its own, by layer, as it goes out to Pandorical's markers. Both threads. */
 	private volatile java.util.Map<String, List<justfatlard.web_map.integration.MarkerBridge.Pin>> pins = java.util.Map.of();
 
@@ -273,6 +276,8 @@ final class Layers {
 			players.add(entry);
 			worn.add(spot.wornName());
 		}
+		// A copy: the one for the page has faces added to it on the writer thread
+		playersShown = players.deepCopy();
 		// Faces are read from disk on the writer thread, and the list written once they are in place
 		output.later("draw faces and write players.json", () -> {
 			for (int i = 0; i < players.size(); i++) {
@@ -485,7 +490,16 @@ final class Layers {
 				return Boolean.TRUE;
 			});
 		}
+		markersShown = markers;
 		output.writeLater("markers.json", GSON.toJson(markers));
+	}
+
+	JsonArray playersShown() {
+		return playersShown;
+	}
+
+	JsonObject markersShown() {
+		return markersShown;
 	}
 
 	private JsonArray portals(List<PortalLayer.Link> links) {
