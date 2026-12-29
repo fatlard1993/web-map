@@ -78,6 +78,42 @@ public class MapTests {
 		helper.succeed();
 	}
 
+	/** Somebody flying loads chunks faster than a tick can draw them: a tick stops when its time is up, and none is left out. */
+	@GameTest
+	public void aTickStopsDrawingWhenItsTimeIsUp(GameTestHelper helper) throws Exception {
+		ServerLevel level = helper.getLevel();
+		int cx = helper.absolutePos(HIGH_UP).getX() >> 4, cz = helper.absolutePos(HIGH_UP).getZ() >> 4;
+		java.util.List<LevelChunk> flownOver = new java.util.ArrayList<>();
+		for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) flownOver.add(level.getChunk(cx + x, cz + z));
+		Set<String> here = Set.of(level.dimension().identifier().toString());
+		Path root = Files.createTempDirectory("web-map-test");
+		Output output = new Output(root);
+		long[] worst = new long[2];
+		// The first round only warms the drawing code up
+		for (int round = 0; round < 3; round++) for (int capped = 0; capped < 2; capped++) {
+			Drawing drawing = new Drawing(output, here, Set.of(), root, extents -> { });
+			for (LevelChunk chunk : flownOver) drawing.changed(level, chunk.getPos());
+			long slowest = 0;
+			for (int tick = 0; tick < flownOver.size(); tick++) {
+				long from = System.nanoTime();
+				if (capped == 1) drawing.tick(); else drawing.tick(60_000_000_000L);
+				slowest = Math.max(slowest, System.nanoTime() - from);
+			}
+			worst[capped] = slowest;
+			long left = flownOver.stream().filter(chunk -> !drawing.drawnLive(level, chunk.getPos().pack())).count();
+			helper.assertTrue(left == 0, Component.literal(left + " of the chunks flown over were never drawn"));
+		}
+		System.out.println("[web-map test] slowest tick over 64 new chunks: " + worst[0] / 1000 + " us without the time limit, " + worst[1] / 1000 + " us with it");
+
+		Drawing late = new Drawing(output, here, Set.of(), root, extents -> { });
+		for (LevelChunk chunk : flownOver) late.changed(level, chunk.getPos());
+		late.tick(0);
+		long drawn = flownOver.stream().filter(chunk -> late.drawnLive(level, chunk.getPos().pack())).count();
+		helper.assertTrue(drawn == 1, Component.literal("a tick with no time left drew " + drawn + " chunks, not one"));
+		output.close(30);
+		helper.succeed();
+	}
+
 	@GameTest
 	public void theTilesReachDownFarEnoughToShowEverythingDrawn(GameTestHelper helper) throws Exception {
 		Path root = Files.createTempDirectory("web-map-test");

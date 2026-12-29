@@ -24,7 +24,7 @@ import java.util.function.Consumer;
  * Which chunks need drawing, and drawing them a few at a time.
  *
  * <p>A chunk is queued when it loads and whenever anything in it changes ({@code LevelChunk.markUnsaved},
- * hooked), and the queue is drawn a budget's worth each tick, so neither a burst of loads nor a busy
+ * hooked), and the queue is drawn a budget's worth of chunks and time each tick, so neither a burst of loads nor a busy
  * base lands on one tick. A drawn chunk's colours are remembered while it stays loaded, and it is
  * painted only when they differ, so a furnace ticking away changes nothing on the map.
  *
@@ -32,6 +32,8 @@ import java.util.function.Consumer;
  */
 final class Drawing {
 	private static final int DRAWS_PER_TICK = 24;
+	/** As long as a tick may spend drawing: somebody flying loads more chunks than a tick has room to draw. */
+	private static final long NANOS_PER_TICK = 1_500_000;
 
 	private final Output output;
 	private final TileStore tiles;
@@ -120,7 +122,13 @@ final class Drawing {
 	}
 
 	void tick() {
+		tick(NANOS_PER_TICK);
+	}
+
+	/** Draws at least one chunk, and more until this long has gone. */
+	void tick(long nanos) {
 		int budget = DRAWS_PER_TICK;
+		long until = System.nanoTime() + nanos;
 		for (Map.Entry<ServerLevel, LongLinkedOpenHashSet> entry : queued.entrySet()) {
 			ServerLevel level = entry.getKey();
 			LongLinkedOpenHashSet waiting = entry.getValue();
@@ -130,6 +138,7 @@ final class Drawing {
 				if (chunk == null) continue;
 				draw(level, chunk);
 				budget--;
+				if (System.nanoTime() - until >= 0) return;
 			}
 		}
 	}
