@@ -6,6 +6,7 @@
   "group": "Getting around",
   "versions": {
     "0.1.20": [
+      "A cartography table has a World map button that opens the map on a screen in the game. It needs Pandorical 15.63.0 on the server and in your game.",
       "The map draws new land a little at a time, so somebody flying over it no longer slows the server down."
     ],
     "0.1.19": [
