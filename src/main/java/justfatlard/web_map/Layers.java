@@ -596,6 +596,8 @@ final class Layers {
 	/** Deeper under the surface than a house is tall, in a dimension without a roof over everything. */
 	static boolean underground(ServerPlayer player) {
 		if (player.level().dimensionType().hasCeiling()) return false;
+		// Land still being made has no surface to read yet, and reading it holds the server until it does. Off the map until then.
+		if (player.level().getChunkSource().getChunkNow(player.getBlockX() >> 4, player.getBlockZ() >> 4) == null) return true;
 		int surface = player.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
 			player.getBlockX(), player.getBlockZ());
 		return player.getY() < surface - UNDERGROUND_DEPTH;
