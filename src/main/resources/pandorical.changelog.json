@@ -5,6 +5,9 @@
   ],
   "group": "Getting around",
   "versions": {
+    "0.1.20": [
+      "The map draws new land a little at a time, so somebody flying over it no longer slows the server down."
+    ],
     "0.1.19": [
       "A name on the map no longer catches a click meant for the ruler or for drawing an area, and a quick second tap no longer zooms the map.",
       "An area drawn on the map is let go when the dimension is switched, rather than copying a command for the wrong one.",
